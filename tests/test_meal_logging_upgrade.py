@@ -52,7 +52,7 @@ def test_log_with_items_uses_food_list(client, db, gym):
     assert r.status_code == 201, r.text
     meal = r.json()["meal"]
     assert meal["protein"] == 2 * 3 + 7
-    assert meal["description"] == "2 Roti, 1 Dal"
+    assert meal["description"] == "2 Roti, Dal"
     assert meal["source"] == "food"
     assert len(meal["items"]) == 2
 
@@ -247,7 +247,7 @@ def test_favorite_from_items(client, db, gym):
     user = make_user(db, gym)
     r = client.post("/meals/favorites", json={"items": [{"food_id": "roti", "quantity": 2}, {"food_id": "rajma", "quantity": 1}]}, headers=auth(user))
     assert r.status_code == 201
-    assert r.json()["name"] == "2 Roti, 1 Rajma"
+    assert r.json()["name"] == "2 Roti, Rajma"
 
 
 # --- AI drafts -------------------------------------------------------------

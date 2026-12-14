@@ -1,5 +1,5 @@
 import { FlameIcon, SnowflakeIcon, UtensilsIcon, TrashIcon, ChevronRightIcon, CheckIcon, PlusIcon } from "../../components/icons/icons";
-import { View, Text, ScrollView, RefreshControl, StyleSheet, Image } from "react-native";
+import { View, Text, ScrollView, RefreshControl, StyleSheet, Image, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeOutLeft, LinearTransition, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
 import { useState, useEffect } from "react";
@@ -15,7 +15,8 @@ import { useCustomModal } from "../../hooks/useCustomModal";
 import { useXPAnimation } from "../../hooks/useXPAnimation";
 import { useMonthlyGoalTracker } from "../../hooks/useMonthlyGoalTracker";
 import { apiService } from "../../services/api";
-import { updateSmartReminders } from "../../services/notificationService";
+import { ensureMealReminders } from "../../services/notificationService";
+import { MEAL_TYPE_LABELS } from "../../utils/meals";
 import { useAuth } from "../../store/useAuth";
 import { useMeals } from "../../store/useMeals";
 import { useGamification } from "../../store/useGamification";
@@ -160,13 +161,13 @@ export default function Dashboard() {
         setLoadError(false);
         setLoaded(true);
 
-        // Update smart notifications based on current progress
-        await updateSmartReminders(dailyData.totals, targetsData);
+        // Rebuild meal reminders from today's meals (skips meals already logged)
+        ensureMealReminders(targetsData.protein).catch(() => {});
 
+        // Same rule as the server's daily goal: protein >= 90%, calories within 10%
         const allMacrosHit =
           dailyData.totals.protein >= targetsData.protein * 0.9 &&
-          dailyData.totals.carbs >= targetsData.carbs * 0.9 &&
-          dailyData.totals.fats >= targetsData.fats * 0.9;
+          Math.abs(dailyData.totals.calories - targetsData.calories) <= targetsData.calories * 0.1;
 
         if (allMacrosHit && !showConfetti) {
           setShowConfetti(true);
@@ -452,11 +453,19 @@ export default function Dashboard() {
                       layout={LinearTransition.duration(240)}
                     >
                       <View style={styles.mealRow}>
-                        <View style={styles.mealText}>
+                        <Pressable
+                          style={styles.mealText}
+                          onPress={() => router.push({ pathname: "/(tabs)/log-meal", params: { mealId: String(meal.id), draft: "", manual: "" } })}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Edit ${meal.description || "meal"}`}
+                          accessibilityHint="Opens the meal so you can change it"
+                          testID={`meal-row-${meal.id}`}
+                        >
                           <Text style={styles.mealName} numberOfLines={1}>
                             {meal.description || "Meal"}
                           </Text>
                           <Text style={styles.mealMeta} numberOfLines={1}>
+                            {meal.meal_type ? `${MEAL_TYPE_LABELS[meal.meal_type]} · ` : ""}
                             {meal.created_at ? `${formatTime(meal.created_at)} · ` : ""}
                             <Text style={{ color: colors.protein }}>P {meal.protein}</Text>
                             {"  "}
@@ -464,7 +473,7 @@ export default function Dashboard() {
                             {"  "}
                             <Text style={{ color: colors.fats }}>F {meal.fats}</Text>
                           </Text>
-                        </View>
+                        </Pressable>
                         <Text style={styles.mealKcal}>
                           {meal.calories}
                           <Text style={styles.mealKcalUnit}> kcal</Text>

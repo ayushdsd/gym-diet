@@ -1,324 +1,210 @@
 /**
- * Notification Service
- * 
- * Handles scheduling and managing daily reminder notifications
- * for meal logging and goal completion.
- * 
- * Note: Notifications are only supported on iOS and Android (not web)
+ * Meal reminders.
+ *
+ * One-off reminders are scheduled for the next 3 days at breakfast, lunch and
+ * dinner time, plus a "save your streak" nudge at 9:30 PM. Every time the app
+ * opens or a meal is logged they are rebuilt, so:
+ *  - today's breakfast reminder is skipped once breakfast is logged,
+ *  - the streak nudge is skipped once anything is logged today,
+ *  - a protein nudge at 6 PM only goes out when protein is under 60%.
+ *
+ * Uses DATE triggers, which work on Android and iOS. (The old version used
+ * calendar triggers, which are iOS-only, so Android users never got reminders.)
+ *
+ * Notifications aren't supported on web.
  */
+import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { MealType } from "./api";
+import { useMeals } from "../store/useMeals";
+import { useGamification } from "../store/useGamification";
 
-import { Platform } from 'react-native';
-
-// Conditionally import expo-notifications only on native platforms
 let Notifications: any = null;
-if (Platform.OS !== 'web') {
-  Notifications = require('expo-notifications');
-  
-  // Configure notification behavior
+if (Platform.OS !== "web") {
+  Notifications = require("expo-notifications");
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
     }),
   });
 }
 
-// Notification identifiers
-const NOTIFICATION_IDS = {
-  MORNING: 'morning-reminder',
-  AFTERNOON: 'afternoon-reminder',
-  EVENING: 'evening-reminder',
-  GOAL_COMPLETION: 'goal-completion-reminder',
-  PROTEIN_BOOST: 'protein-boost-reminder',
+const ENABLED_KEY = "mealRemindersEnabled";
+const ID_PREFIX = "meal-reminder";
+const DAYS_AHEAD = 3;
+const CHANNEL_ID = "meal-reminders";
+
+type Slot = { type: MealType | "streak" | "protein"; hour: number; minute: number };
+
+export const REMINDER_SLOTS: Slot[] = [
+  { type: "breakfast", hour: 9, minute: 0 },
+  { type: "lunch", hour: 13, minute: 30 },
+  { type: "protein", hour: 18, minute: 0 },
+  { type: "dinner", hour: 20, minute: 30 },
+  { type: "streak", hour: 21, minute: 30 },
+];
+
+const COPY: Record<Slot["type"], { title: string; body: string }> = {
+  breakfast: { title: "Breakfast logged?", body: "Tap and pick from your recent meals. Takes 5 seconds." },
+  lunch: { title: "Lunch time", body: 'Type it like you\'d say it: "2 roti, dal, thoda chawal".' },
+  snack: { title: "Snack time", body: "Log it while you remember." },
+  dinner: { title: "Log dinner", body: "One quick log keeps today on track." },
+  protein: { title: "Protein check", body: "You're under 60% of today's protein. Paneer, eggs or a shake?" },
+  streak: { title: "Keep your streak alive", body: "You haven't logged anything today. One meal keeps it going." },
 };
 
-/**
- * Request notification permissions
- */
-export async function requestNotificationPermissions(): Promise<boolean> {
-  if (Platform.OS === 'web' || !Notifications) {
-    console.log('Notifications not supported on web');
-    return false;
+export async function getRemindersEnabled(): Promise<boolean> {
+  return (await AsyncStorage.getItem(ENABLED_KEY)) !== "false";
+}
+
+export async function setRemindersEnabled(enabled: boolean): Promise<void> {
+  await AsyncStorage.setItem(ENABLED_KEY, enabled ? "true" : "false");
+  if (enabled) {
+    const granted = await requestNotificationPermissions();
+    if (!granted) return;
   }
+  await refreshMealReminders();
+}
 
+/** Ask for permission (once the user is signed in, not on first launch). */
+export async function requestNotificationPermissions(): Promise<boolean> {
+  if (!Notifications) return false;
   try {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
+    const { status: existing } = await Notifications.getPermissionsAsync();
+    let status = existing;
+    if (existing !== "granted") {
+      status = (await Notifications.requestPermissionsAsync()).status;
     }
-
-    if (finalStatus !== 'granted') {
-      console.log('Notification permissions not granted');
-      return false;
-    }
-
-    // Get push token (for future use with push notification service)
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#3B82F6',
+    if (status !== "granted") return false;
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
+        name: "Meal reminders",
+        importance: Notifications.AndroidImportance.HIGH,
       });
     }
-
-    console.log('✅ Notification permissions granted');
     return true;
   } catch (error) {
-    console.error('Error requesting notification permissions:', error);
+    console.error("Notification permission error:", error);
     return false;
   }
 }
 
-/**
- * Schedule morning reminder (8-9 AM)
- */
-export async function scheduleMorningReminder(): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
-
+async function hasPermission(): Promise<boolean> {
+  if (!Notifications) return false;
   try {
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.MORNING);
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: NOTIFICATION_IDS.MORNING,
-      content: {
-        title: 'Good Morning! 🌅',
-        body: 'Start your day right — log your breakfast 🍳',
-        sound: true,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-      },
-      trigger: {
-        hour: 8,
-        minute: 30,
-        repeats: true,
-      },
-    });
-
-    console.log('✅ Morning reminder scheduled');
-  } catch (error) {
-    console.error('Error scheduling morning reminder:', error);
+    return (await Notifications.getPermissionsAsync()).status === "granted";
+  } catch {
+    return false;
   }
 }
 
-/**
- * Schedule afternoon reminder (1-2 PM)
- */
-export async function scheduleAfternoonReminder(): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
+// Reminders scheduled by app versions before 1.3
+const LEGACY_IDS = ["morning-reminder", "afternoon-reminder", "evening-reminder", "goal-completion-reminder", "protein-boost-reminder"];
+let lastProteinTarget = 0;
 
-  try {
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.AFTERNOON);
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: NOTIFICATION_IDS.AFTERNOON,
-      content: {
-        title: 'Lunch Time! 🍛',
-        body: "Don't forget to fuel up — log your lunch",
-        sound: true,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-      },
-      trigger: {
-        hour: 13,
-        minute: 0,
-        repeats: true,
-      },
-    });
-
-    console.log('✅ Afternoon reminder scheduled');
-  } catch (error) {
-    console.error('Error scheduling afternoon reminder:', error);
-  }
+export async function cancelMealReminders(): Promise<void> {
+  if (!Notifications) return;
+  const scheduled: any[] = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(
+    scheduled
+      .filter((n) => typeof n.identifier === "string" && (n.identifier.startsWith(ID_PREFIX) || LEGACY_IDS.includes(n.identifier)))
+      .map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier))
+  );
 }
 
-/**
- * Schedule evening reminder (7-8 PM)
- */
-export async function scheduleEveningReminder(): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
+export type ReminderState = {
+  now: Date;
+  loggedTypesToday: Set<string>;
+  loggedAnythingToday: boolean;
+  proteinShareToday: number; // 0..1
+};
 
-  try {
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.EVENING);
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: NOTIFICATION_IDS.EVENING,
-      content: {
-        title: 'Dinner Time! 🍽️',
-        body: 'Log your dinner and stay on track',
-        sound: true,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-      },
-      trigger: {
-        hour: 19,
-        minute: 30,
-        repeats: true,
-      },
-    });
-
-    console.log('✅ Evening reminder scheduled');
-  } catch (error) {
-    console.error('Error scheduling evening reminder:', error);
+/** Which reminders to schedule, as [id, date, slot]. Pure, so it can be tested. */
+export function planReminders(state: ReminderState): Array<{ id: string; date: Date; slot: Slot }> {
+  const out: Array<{ id: string; date: Date; slot: Slot }> = [];
+  for (let d = 0; d < DAYS_AHEAD; d++) {
+    for (const slot of REMINDER_SLOTS) {
+      const date = new Date(state.now);
+      date.setDate(date.getDate() + d);
+      date.setHours(slot.hour, slot.minute, 0, 0);
+      if (date.getTime() <= state.now.getTime() + 60_000) continue;
+      if (d === 0) {
+        if (slot.type === "streak" && state.loggedAnythingToday) continue;
+        if (slot.type === "protein" && (!state.loggedAnythingToday || state.proteinShareToday >= 0.6)) continue;
+        if (state.loggedTypesToday.has(slot.type)) continue;
+      } else if (slot.type === "protein") {
+        continue; // only decided on the day
+      }
+      out.push({ id: `${ID_PREFIX}-${d}-${slot.type}`, date, slot });
+    }
   }
+  return out;
 }
 
-/**
- * Schedule goal completion reminder (9 PM)
- * Only triggers if daily macros are not completed
- */
-export async function scheduleGoalCompletionReminder(shouldSchedule: boolean): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
-
+/** Rebuild reminders from today's meals. Safe to call often. */
+export async function refreshMealReminders(proteinTarget?: number): Promise<void> {
+  if (!Notifications) return;
   try {
-    // Always cancel existing reminder first
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.GOAL_COMPLETION);
+    await cancelMealReminders();
+    if (!(await getRemindersEnabled()) || !(await hasPermission())) return;
 
-    if (shouldSchedule) {
+    const { todayMeals, macroTotals } = useMeals.getState();
+    if (proteinTarget) lastProteinTarget = proteinTarget;
+    const target = lastProteinTarget;
+    const plan = planReminders({
+      now: new Date(),
+      loggedTypesToday: new Set(todayMeals.map((m) => m.meal_type || "").filter(Boolean)),
+      loggedAnythingToday: todayMeals.length > 0,
+      proteinShareToday: target > 0 ? macroTotals.protein / target : 1,
+    });
+    const streak = useGamification.getState().currentStreak;
+    for (const { id, date, slot } of plan) {
+      const copy = COPY[slot.type];
+      const body = slot.type === "streak" && streak > 1 ? `Your ${streak}-day streak ends at midnight. One meal keeps it going.` : copy.body;
       await Notifications.scheduleNotificationAsync({
-        identifier: NOTIFICATION_IDS.GOAL_COMPLETION,
-        content: {
-          title: "You're Almost There! 💪",
-          body: "You're close to your goal — finish strong",
-          sound: true,
-          priority: Notifications.AndroidNotificationPriority.MAX,
-        },
+        identifier: id,
+        content: { title: copy.title, body, data: { url: "/(tabs)/log-meal" } },
         trigger: {
-          hour: 21,
-          minute: 0,
-          repeats: true,
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date,
+          ...(Platform.OS === "android" ? { channelId: CHANNEL_ID } : {}),
         },
       });
-
-      console.log('✅ Goal completion reminder scheduled');
-    } else {
-      console.log('✅ Goal completion reminder cancelled (goal already met)');
     }
   } catch (error) {
-    console.error('Error scheduling goal completion reminder:', error);
+    console.error("Couldn't schedule meal reminders:", error);
   }
 }
 
 /**
- * Schedule protein boost reminder (smart reminder)
- * Only triggers if protein is < 70% by evening
+ * Called from the home screen once signed in: asks for permission the first
+ * time only (not on the login screen), then rebuilds today's reminders.
  */
-export async function scheduleProteinBoostReminder(shouldSchedule: boolean): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
-
+export async function ensureMealReminders(proteinTarget?: number): Promise<void> {
+  if (!Notifications) return;
   try {
-    // Always cancel existing reminder first
-    await Notifications.cancelScheduledNotificationAsync(NOTIFICATION_IDS.PROTEIN_BOOST);
-
-    if (shouldSchedule) {
-      await Notifications.scheduleNotificationAsync({
-        identifier: NOTIFICATION_IDS.PROTEIN_BOOST,
-        content: {
-          title: 'Protein Boost Needed! 🥩',
-          body: 'Boost your protein intake today',
-          sound: true,
-          priority: Notifications.AndroidNotificationPriority.HIGH,
-        },
-        trigger: {
-          hour: 18,
-          minute: 0,
-          repeats: true,
-        },
-      });
-
-      console.log('✅ Protein boost reminder scheduled');
-    } else {
-      console.log('✅ Protein boost reminder cancelled (protein goal met)');
+    if (!(await AsyncStorage.getItem("mealRemindersAsked"))) {
+      await AsyncStorage.setItem("mealRemindersAsked", "1");
+      if (await getRemindersEnabled()) await requestNotificationPermissions();
     }
-  } catch (error) {
-    console.error('Error scheduling protein boost reminder:', error);
+  } catch {
+    // ignore
   }
+  await refreshMealReminders(proteinTarget);
 }
 
-/**
- * Schedule all daily reminders
- */
-export async function scheduleAllReminders(): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) {
-    console.log('Notifications not supported on web');
-    return;
-  }
-
-  console.log('📅 Scheduling all daily reminders...');
-  
-  await scheduleMorningReminder();
-  await scheduleAfternoonReminder();
-  await scheduleEveningReminder();
-  
-  // Smart reminders will be scheduled dynamically based on user progress
-  console.log('✅ All daily reminders scheduled');
-}
-
-/**
- * Update smart reminders based on current progress
- */
+/** Kept for older callers. */
 export async function updateSmartReminders(
-  macroTotals: { protein: number; carbs: number; fats: number; calories: number },
-  macroTargets: { protein: number; carbs: number; fats: number; calories: number }
+  _totals: { protein: number; carbs: number; fats: number; calories: number },
+  targets: { protein: number }
 ): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
-
-  try {
-    // Check if daily goal is completed (all macros within ±10%)
-    const proteinProgress = (macroTotals.protein / macroTargets.protein) * 100;
-    const carbsProgress = (macroTotals.carbs / macroTargets.carbs) * 100;
-    const fatsProgress = (macroTotals.fats / macroTargets.fats) * 100;
-    
-    const proteinMet = Math.abs(proteinProgress - 100) <= 10;
-    const carbsMet = Math.abs(carbsProgress - 100) <= 10;
-    const fatsMet = Math.abs(fatsProgress - 100) <= 10;
-    
-    const dailyGoalCompleted = proteinMet && carbsMet && fatsMet;
-    
-    // Schedule goal completion reminder only if goal NOT completed
-    await scheduleGoalCompletionReminder(!dailyGoalCompleted);
-    
-    // Schedule protein boost reminder if protein < 70%
-    const proteinLow = proteinProgress < 70;
-    await scheduleProteinBoostReminder(proteinLow);
-    
-    console.log('✅ Smart reminders updated', {
-      dailyGoalCompleted,
-      proteinLow,
-      proteinProgress: Math.round(proteinProgress),
-    });
-  } catch (error) {
-    console.error('Error updating smart reminders:', error);
-  }
+  await refreshMealReminders(targets?.protein);
 }
 
-/**
- * Cancel all scheduled notifications
- */
 export async function cancelAllNotifications(): Promise<void> {
-  if (Platform.OS === 'web' || !Notifications) return;
-
-  try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-    console.log('✅ All notifications cancelled');
-  } catch (error) {
-    console.error('Error cancelling notifications:', error);
-  }
-}
-
-/**
- * Get all scheduled notifications (for debugging)
- */
-export async function getScheduledNotifications(): Promise<any[]> {
-  if (Platform.OS === 'web' || !Notifications) return [];
-
-  try {
-    const notifications = await Notifications.getAllScheduledNotificationsAsync();
-    console.log('📋 Scheduled notifications:', notifications.length);
-    return notifications;
-  } catch (error) {
-    console.error('Error getting scheduled notifications:', error);
-    return [];
-  }
+  if (!Notifications) return;
+  await Notifications.cancelAllScheduledNotificationsAsync();
 }

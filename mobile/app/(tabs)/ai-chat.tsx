@@ -7,6 +7,11 @@ import { useRouter } from "expo-router";
 import { ChatMessage } from "../../components/ChatMessage";
 import { TypingIndicator } from "../../components/TypingIndicator";
 import { MealLoggedCard } from "../../components/MealLoggedCard";
+import { MealDraftCard } from "../../components/MealDraftCard";
+import { useFoods } from "../../store/useFoods";
+import { applyMealSaved } from "../../utils/mealSaved";
+import { itemsPayload } from "../../utils/meals";
+import type { MealDraft, MealItem, MealType } from "../../services/api";
 import { CustomModal } from "../../components/CustomModal";
 import { useCustomModal } from "../../hooks/useCustomModal";
 import { apiService } from "../../services/api";
@@ -26,7 +31,7 @@ type Message = {
 };
 
 const SUGGESTIONS = [
-  { text: "I had 2 rotis, dal and a bowl of curd", label: "Log a meal", Icon: UtensilsIcon },
+  { text: "2 roti, dal, thoda chawal aur dahi", label: "Log a meal", Icon: UtensilsIcon },
   { text: "How did I do this week?", label: "Check my week", Icon: ChartIcon },
   { text: "Suggest a high-protein veg dinner", label: "Meal ideas", Icon: LightbulbIcon },
 ];
@@ -35,7 +40,8 @@ export default function AIChat() {
   const router = useRouter();
   const token = useAuth((s) => s.token);
   const { messages: storedMessages, setMessages: setStoredMessages, addMessage: addStoredMessage } = useChat();
-  const { addMeal } = useMeals();
+  const [draft, setDraft] = useState<MealDraft | null>(null);
+  const [savingDraft, setSavingDraft] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputText, setInputText] = useState("");
@@ -45,10 +51,41 @@ export default function AIChat() {
   const [isLoadingHistory, setIsLoadingHistory] = useState(true);
   const errorModal = useCustomModal();
 
-  // Load chat history on mount
+  // Load chat history and the food list (for changing amounts on a draft)
   useEffect(() => {
     loadChatHistory();
+    if (token) {
+      apiService.setToken(token);
+      useFoods.getState().load();
+    }
   }, []);
+
+  const logDraft = async (items: MealItem[], mealType: MealType) => {
+    if (!token || savingDraft) return;
+    setSavingDraft(true);
+    haptics.medium();
+    try {
+      apiService.setToken(token);
+      const res = await apiService.logMeal({ items: itemsPayload(items), meal_type: mealType, source: "ai" });
+      await applyMealSaved(res);
+      setDraft(null);
+      setLastMealXp(res.gamification?.xp_awarded ?? 0);
+      haptics.success();
+      setShowMealLogged(true);
+    } catch (error) {
+      console.error("Couldn't log AI meal:", error);
+      haptics.error();
+      errorModal.showModal({
+        title: "Couldn't save this meal",
+        message: "Check your connection and tap Log meal again.",
+        confirmText: "OK",
+        cancelText: "",
+        type: "default",
+      });
+    } finally {
+      setSavingDraft(false);
+    }
+  };
 
   // Convert stored messages to display format
   useEffect(() => {
@@ -65,7 +102,7 @@ export default function AIChat() {
       setMessages([
         {
           id: "welcome",
-          text: "Hi! Tell me what you ate and I'll log it with the macros. You can also ask for meal ideas or how your week is going.",
+          text: "Hi! Tell me what you ate, like \"2 roti, dal, thoda chawal\". I'll split it into foods with macros for you to check and log. You can also ask for meal ideas or how your week is going.",
           isUser: false,
           timestamp: new Date().toISOString(),
         },
@@ -125,8 +162,9 @@ export default function AIChat() {
     const messageText = inputText.trim();
     haptics.light();
 
-    // Clear input immediately
+    // Clear input immediately (and drop an unconfirmed draft)
     setInputText("");
+    setDraft(null);
     Keyboard.dismiss();
 
     // Add user message immediately (optimistic update)
@@ -169,27 +207,16 @@ export default function AIChat() {
         // Note: Messages are already saved in backend, no need to manually add to store
         // The store will be updated when we reload history or on next app launch
 
-        if (data.intent === "log_meal" && data.meal) {
-          
-          // Add meal to store immediately
-          addMeal({
-            id: data.meal.id,
-            description: data.meal.description,
-            protein: data.meal.protein,
-            carbs: data.meal.carbs,
-            fats: data.meal.fats,
-            calories: data.meal.calories,
-            created_at: data.meal.created_at,
-          });
-          
-          // AI-logged meals now earn XP and count for streaks: refresh the stats
-          setLastMealXp((data as any).gamification?.xp_awarded ?? 10);
+        if (data.intent === "log_meal" && data.draft && data.draft.items?.length) {
+          // Show what the AI understood; nothing is saved until the user taps Log
+          setDraft(data.draft);
+        } else if (data.intent === "log_meal" && data.meal) {
+          // Older server: it already logged the meal
+          useMeals.getState().refreshToday();
+          setLastMealXp(data.gamification?.xp_awarded ?? 10);
           useGamification.getState().fetchGamificationData().catch(() => {});
-
           haptics.success();
-          setTimeout(() => {
-            setShowMealLogged(true);
-          }, 500);
+          setTimeout(() => setShowMealLogged(true), 500);
         }
       }, Math.max(800, 0));
     } catch (error) {
@@ -219,7 +246,7 @@ export default function AIChat() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScreenHeader
           title="Log with AI"
-          subtitle="Describe a meal in your own words"
+          subtitle="Hindi, English or Hinglish. You check before it's saved."
           right={
             <View style={styles.aiBadge}>
               <SparklesIcon size={18} color={colors.onPrimary} filled />
@@ -247,6 +274,20 @@ export default function AIChat() {
           )}
 
           {isTyping && <TypingIndicator />}
+
+          {draft && !isTyping && (
+            <MealDraftCard
+              key={JSON.stringify(draft.items.map((i) => i.name))}
+              draft={draft}
+              saving={savingDraft}
+              onLog={logDraft}
+              onDismiss={() => setDraft(null)}
+              onEdit={(d) => {
+                setDraft(null);
+                router.push({ pathname: "/(tabs)/log-meal", params: { mealId: "", manual: "", draft: JSON.stringify(d) } });
+              }}
+            />
+          )}
 
           {showMealLogged && <MealLoggedCard xp={lastMealXp} onComplete={() => setShowMealLogged(false)} />}
 

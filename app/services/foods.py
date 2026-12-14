@@ -174,11 +174,17 @@ def _fmt_qty(q: float) -> str:
     return str(int(q)) if float(q).is_integer() else f"{q:g}"
 
 
+def short_name(name: str) -> str:
+    """'Chai with milk and sugar' -> 'Chai', 'Dal (toor / moong)' -> 'Dal', 'Roti / chapati' -> 'Roti'."""
+    return name.split(" (")[0].split(" / ")[0].split(" with ")[0].strip()
+
+
 def describe_items(items: Iterable[dict]) -> str:
-    """'2 Roti / chapati, 1 Dal' -> short text for the meal list."""
+    """'2 Roti, Dal, ½ Steamed rice' -> short text for the meal list."""
     parts = []
     for it in items:
-        name = it["name"].split(" (")[0].split(" / ")[0]
-        parts.append(f"{_fmt_qty(it['quantity'])} {name}")
+        name = short_name(it["name"])
+        q = it["quantity"]
+        parts.append(name if q == 1 else f"{_fmt_qty(q)} {name}")
     text = ", ".join(parts)
     return text[:500]

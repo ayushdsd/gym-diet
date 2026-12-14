@@ -67,16 +67,13 @@ export const useOnboarding = create<OnboardingState>((set, get) => ({
     const goalFactor = goalType === "fat_loss" ? 0.8 : goalType === "muscle_gain" ? 1.1 : 1.0;
     const calories = Math.max(1200, Math.round(tdee * goalFactor));
     
-    // Calculate macros (30% protein, 40% carbs, 30% fats)
-    const proteinCalories = calories * 0.3;
-    const carbsCalories = calories * 0.4;
-    const fatsCalories = calories * 0.3;
-    
-    // Convert to grams (protein: 4 cal/g, carbs: 4 cal/g, fats: 9 cal/g)
-    const protein = Math.round(proteinCalories / 4);
-    const carbs = Math.round(carbsCalories / 4);
-    const fats = Math.round(fatsCalories / 9);
-    
+    // Protein per kg of body weight (higher when cutting), capped at 35% of calories.
+    // Fats are 25% of calories and carbs fill the rest.
+    const proteinPerKg = goalType === "fat_loss" ? 2.0 : goalType === "muscle_gain" ? 1.8 : 1.6;
+    const protein = Math.min(Math.round(weight * proteinPerKg), Math.round((calories * 0.35) / 4));
+    const fats = Math.round((calories * 0.25) / 9);
+    const carbs = Math.max(0, Math.round((calories - protein * 4 - fats * 9) / 4));
+
     return {
       calories,
       protein,

@@ -18,13 +18,12 @@ export default function MonthlyProgressScreen() {
   const token = useAuth((s) => s.token);
   const { monthlyGoals, loading, refresh } = useMonthlyGoalTracker(token);
   const [refreshing, setRefreshing] = useState(false);
-  const [targets, setTargets] = useState<{ protein: number; carbs: number; fats: number } | null>(null);
+  const [targets, setTargets] = useState<{ protein: number; carbs: number; fats: number; calories: number } | null>(null);
 
   useEffect(() => {
     apiService.getUserTargets().then(setTargets).catch(() => {});
   }, [token]);
 
-  const range = (t: number) => `${Math.round(t * 0.9)}–${Math.round(t * 1.1)} g`;
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -34,9 +33,8 @@ export default function MonthlyProgressScreen() {
 
   const rows = targets
     ? [
-        { label: "Protein", color: colors.protein, value: range(targets.protein), target: targets.protein },
-        { label: "Carbs", color: colors.carbs, value: range(targets.carbs), target: targets.carbs },
-        { label: "Fats", color: colors.fats, value: range(targets.fats), target: targets.fats },
+        { label: "Protein", color: colors.protein, value: `${Math.round(targets.protein * 0.9)}g or more`, target: targets.protein },
+        { label: "Calories", color: colors.calories, value: `${Math.round(targets.calories * 0.9)}–${Math.round(targets.calories * 1.1)} kcal`, target: targets.calories },
       ]
     : [];
 
@@ -61,7 +59,7 @@ export default function MonthlyProgressScreen() {
         <Animated.View entering={FadeInDown.delay(80).duration(380)} style={styles.section}>
           <SectionHeader title="What counts as a hit" />
           <Card>
-            <Text style={styles.body}>A day counts when protein, carbs and fats all land within 10% of your targets:</Text>
+            <Text style={styles.body}>A day counts when you get at least 90% of your protein and land within 10% of your calories:</Text>
             <View style={styles.rangeList}>
               {rows.length
                 ? rows.map((r) => (
@@ -71,7 +69,7 @@ export default function MonthlyProgressScreen() {
                       <Text style={styles.rangeValue}>{r.value}</Text>
                     </View>
                   ))
-                : ["Protein", "Carbs", "Fats"].map((l) => (
+                : ["Protein", "Calories"].map((l) => (
                     <View key={l} style={styles.rangeRow}>
                       <Text style={styles.rangeLabel}>{l}</Text>
                       <Text style={styles.rangeValue}>…</Text>

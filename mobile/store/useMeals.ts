@@ -1,15 +1,7 @@
 import { create } from "zustand";
-import { MacroTotals } from "../services/api";
+import { apiService, MacroTotals, Meal } from "../services/api";
 
-export type MealLog = {
-  id: number;
-  description: string | null;
-  protein: number;
-  carbs: number;
-  fats: number;
-  calories: number;
-  created_at: string;
-};
+export type MealLog = Meal;
 
 type MealsState = {
   todayMeals: MealLog[];
@@ -20,6 +12,9 @@ type MealsState = {
   deleteMeal: (mealId: number) => void;
   calculateMacroTotals: () => void;
   refreshMeals: (meals: MealLog[]) => void;
+  updateMeal: (meal: MealLog) => void;
+  /** Reload today's meals from the server (after logging, editing or logging for yesterday). */
+  refreshToday: () => Promise<void>;
 };
 
 const calculateTotals = (meals: MealLog[]): MacroTotals => {
@@ -44,8 +39,6 @@ export const useMeals = create<MealsState>((set, get) => ({
   },
 
   setMacroTotals: (totals) => {
-    console.log("=== SETTING MACRO TOTALS FROM API ===");
-    console.log("Totals:", totals);
     set({ macroTotals: totals });
   },
 
@@ -64,11 +57,6 @@ export const useMeals = create<MealsState>((set, get) => ({
       calories: currentTotals.calories + meal.calories,
     };
     
-    console.log("=== MEAL ADDED TO STORE ===");
-    console.log("New meal:", meal);
-    console.log("Updated meals count:", updatedMeals.length);
-    console.log("Updated totals:", updatedTotals);
-    
     set({ todayMeals: updatedMeals, macroTotals: updatedTotals });
   },
 
@@ -76,9 +64,6 @@ export const useMeals = create<MealsState>((set, get) => ({
     const currentMeals = get().todayMeals;
     const updatedMeals = currentMeals.filter((meal) => meal.id !== mealId);
     const totals = calculateTotals(updatedMeals);
-    console.log("=== MEAL DELETED FROM STORE ===");
-    console.log("Deleted meal ID:", mealId);
-    console.log("Updated totals:", totals);
     set({ todayMeals: updatedMeals, macroTotals: totals });
   },
 
@@ -91,5 +76,19 @@ export const useMeals = create<MealsState>((set, get) => ({
   refreshMeals: (meals) => {
     const totals = calculateTotals(meals);
     set({ todayMeals: meals, macroTotals: totals });
+  },
+
+  updateMeal: (meal) => {
+    const updated = get().todayMeals.map((m) => (m.id === meal.id ? meal : m));
+    set({ todayMeals: updated, macroTotals: calculateTotals(updated) });
+  },
+
+  refreshToday: async () => {
+    try {
+      const meals = await apiService.getTodayMeals();
+      if (Array.isArray(meals)) set({ todayMeals: meals, macroTotals: calculateTotals(meals) });
+    } catch {
+      // keep what we have
+    }
   },
 }));
