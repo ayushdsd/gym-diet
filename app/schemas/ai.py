@@ -1,9 +1,10 @@
-from typing import Optional, Literal
+from typing import Literal, Optional
+
 from pydantic import BaseModel, Field
 
 
 class AIRequest(BaseModel):
-    message: str = Field(min_length=1)
+    message: str = Field(min_length=1, max_length=1000)
 
 
 class AIResult(BaseModel):
@@ -12,4 +13,3 @@ class AIResult(BaseModel):
     carbs: Optional[int] = None
     fats: Optional[int] = None
     reply: str
-

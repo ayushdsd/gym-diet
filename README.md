@@ -9,9 +9,6 @@ AI Diet Tracker is a conversational nutrition app that uses artificial intellige
 The app combines AI-powered meal logging with gamification (XP, levels, badges, streaks) to make healthy eating engaging and sustainable.
 
 ## Key Features
-<img width="335" height="750" alt="image" src="https://github.com/user-attachments/assets/442bba35-32c0-4d25-8f57-f8f508063b96" />
-<img width="334" height="750" alt="image" src="https://github.com/user-attachments/assets/981829fa-eff7-4f84-9066-72e59b789b56" />
-
 
 ### AI-Powered Meal Logging
 - **Natural Language Input** - Just describe what you ate in plain English
@@ -131,7 +128,7 @@ Secure login and registration:
 ### Prerequisites
 - Python 3.10+
 - Node.js 18+
-- PostgreSQL (or use Railway for deployment)
+- PostgreSQL (or a free Neon database)
 - OpenAI API key
 
 ### Backend Setup
@@ -269,21 +266,13 @@ npm test
 
 ## Deployment
 
-### Deploy Backend to Railway
+### Deploy Backend to Render (free) + Neon Postgres (free)
 
-```bash
-# See detailed guide
-cat DEPLOY_TO_RAILWAY.md
-```
+See [DEPLOY.md](DEPLOY.md). Short version: put this folder in a GitHub repo, create a Neon
+database, then in Render choose New → Blueprint and pick the repo (`render.yaml` sets
+everything up). Paste the Neon connection string as `DATABASE_URL`.
 
-Quick steps:
-1. Push code to GitHub
-2. Connect Railway to your repository
-3. Add PostgreSQL database
-4. Set environment variables
-5. Deploy automatically
-
-Current production URL: `https://gym-diet-production-9285.up.railway.app`
+Production URL: `https://gym-diet-api.onrender.com`
 
 ### Build Android APK
 
@@ -305,7 +294,7 @@ See [DEPLOYMENT_QUICK_START.md](DEPLOYMENT_QUICK_START.md) for a 30-minute deplo
 ## Documentation
 
 - [Complete Deployment Guide](COMPLETE_DEPLOYMENT_GUIDE.md)
-- [Railway Deployment](DEPLOY_TO_RAILWAY.md)
+- [Render + Neon Deployment](DEPLOY.md)
 - [APK Build Guide](BUILD_APK_GUIDE.md)
 - [Quick Start](DEPLOYMENT_QUICK_START.md)
 - [GitHub Upload Guide](GITHUB_UPLOAD_GUIDE.md)
@@ -332,6 +321,28 @@ OPENAI_API_KEY=your-openai-api-key
 ENVIRONMENT=development
 ```
 
+### Mobile Configuration
+
+Edit `mobile/config/api.ts` to set your backend URL:
+
+```typescript
+const PRODUCTION_API_URL = 'https://gym-diet-api.onrender.com';
+```
+
+## Cost Breakdown
+
+### Development (Free)
+- Local development: $0
+- Expo Go testing: $0
+- GitHub: $0
+
+### Production
+- **Render Free web service + Neon Free Postgres**: $0 (the API sleeps after 15 idle minutes; first request then takes up to a minute)
+- **EAS Build Free**: 30 builds/month
+- **OpenAI API**: Pay-as-you-go (~$0.002/message)
+
+**Total**: ~$5-10/month
+
 ## Use Cases
 
 ### For Gym Members
@@ -352,8 +363,61 @@ ENVIRONMENT=development
 - Engagement through gamification
 - Promotional banner space
 
+## Roadmap
+
+### Phase 1 (Current)
+- AI meal logging
+- Gamification system
+- Multi-gym support
+- Monthly progress tracking
+- Chat history
+
+### Phase 2 (Next)
+- Hero card animations (Lottie)
+- Push notifications
+- Barcode scanning
+- Photo meal logging
+- Recipe database
+
+### Phase 3 (Future)
+- iOS app build
+- Social features (friends, challenges)
+- Workout tracking integration
+- Meal planning
+- Premium features
+- Gym admin dashboard
+
+## Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
 ## License
 
 This project is licensed under the MIT License - see the LICENSE file for details.
 
+## Author
+
+**Your Name**
+- GitHub: [@yourusername](https://github.com/yourusername)
+
+## Acknowledgments
+
+- OpenAI for GPT-4 and AI chat functionality
+- Expo team for amazing mobile development tools
+- FastAPI for the excellent backend framework
+- Render and Neon for free hosting
+- LottieFiles for beautiful animations
+
+## Support
+
+For support, email your-email@example.com or open an issue on GitHub.
+
+---
+
+Made with AI

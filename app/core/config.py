@@ -1,42 +1,96 @@
+import logging
 import os
+import secrets
+
 from dotenv import load_dotenv
 
-# CRITICAL: Only load .env in local development
-# On Railway, environment variables are set directly and .env should not exist
-if os.path.exists(".env") and not os.getenv("RAILWAY_ENVIRONMENT"):
+# Only load .env in local development. On Render (or Railway), variables are set in the dashboard.
+_ON_HOST = bool(os.getenv("RENDER") or os.getenv("RAILWAY_ENVIRONMENT"))
+if os.path.exists(".env") and not _ON_HOST:
     load_dotenv()
+
+logger = logging.getLogger(__name__)
+
+# "production" unless explicitly told otherwise. Render and Railway always count as production.
+ENVIRONMENT = os.getenv("ENVIRONMENT", "production").lower()
+if _ON_HOST:
+    ENVIRONMENT = "production"
+IS_PRODUCTION = ENVIRONMENT not in ("development", "dev", "local", "test")
+
+_INSECURE_SECRETS = {"", "change-this-secret", "secret", "changeme", "change-me"}
+
+
+def _load_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET") or os.getenv("SECRET_KEY") or ""
+    if secret in _INSECURE_SECRETS:
+        if IS_PRODUCTION:
+            raise RuntimeError(
+                "JWT_SECRET is not set (or uses an insecure placeholder). "
+                "Set a long random JWT_SECRET environment variable before starting the API. "
+                "Generate one with: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+            )
+        # Local development / tests: random per-process secret, never a guessable one.
+        logger.warning("JWT_SECRET not set; using a random development secret (tokens reset on restart).")
+        return secrets.token_urlsafe(48)
+    if IS_PRODUCTION and len(secret) < 32:
+        logger.warning("JWT_SECRET is shorter than 32 characters; use a longer random value.")
+    return secret
+
+
+def normalize_database_url(url: str) -> str:
+    """Make a hosted Postgres URL usable by SQLAlchemy + psycopg2.
+
+    - Neon/Render/Railway hand out postgres:// or postgresql://; pin the psycopg2 driver
+      (SQLAlchemy 2.1 otherwise defaults to psycopg 3, which isn't installed).
+    - Neon requires TLS: add sslmode=require if the URL doesn't already set it.
+    """
+    url = (url or "").strip().strip('"').strip("'")
+    for prefix in ("postgres://", "postgresql://", "postgresql+psycopg://"):
+        if url.startswith(prefix):
+            url = "postgresql+psycopg2://" + url[len(prefix):]
+            break
+    if ".neon.tech" in url and "sslmode=" not in url:
+        url += ("&" if "?" in url else "?") + "sslmode=require"
+    return url
+
+
+def _csv(name: str, default: str = "") -> list[str]:
+    return [v.strip() for v in os.getenv(name, default).split(",") if v.strip()]
 
 
 class Settings:
-    # Get DATABASE_URL and fix Railway's postgres:// to postgresql://
-    # IMPORTANT: This default should NEVER be used on Railway
+    ENVIRONMENT: str = ENVIRONMENT
+    IS_PRODUCTION: bool = IS_PRODUCTION
+
     _database_url: str = os.getenv("DATABASE_URL", "postgresql+psycopg2://postgres:postgres@localhost:5432/gymdiet")
-    
+
     @property
     def DATABASE_URL(self) -> str:
-        """Fix Railway's postgres:// URL to postgresql:// for SQLAlchemy"""
-        url = self._database_url
-        
-        # Debug: Print what we got
-        if os.getenv("RAILWAY_ENVIRONMENT"):
-            print(f"[CONFIG] Raw DATABASE_URL from env: {url[:50]}...")
-        
-        if url and url.startswith("postgres://"):
-            url = url.replace("postgres://", "postgresql://", 1)
-            if os.getenv("RAILWAY_ENVIRONMENT"):
-                print(f"[CONFIG] Converted to: {url[:50]}...")
-        
-        return url
-    
-    JWT_SECRET: str = os.getenv("JWT_SECRET", os.getenv("SECRET_KEY", "change-this-secret"))
+        return normalize_database_url(self._database_url)
+
+    JWT_SECRET: str = _load_jwt_secret()
     JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256")
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+    # Mobile users stay signed in for 7 days by default; the app sends them to login on expiry.
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", str(60 * 24 * 7)))
+
     OPENAI_API_KEY: str | None = os.getenv("OPENAI_API_KEY")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+
     DEFAULT_TARGET_CALORIES: int = int(os.getenv("DEFAULT_TARGET_CALORIES", "2000"))
     DEFAULT_TARGET_PROTEIN: int = int(os.getenv("DEFAULT_TARGET_PROTEIN", "150"))
     DEFAULT_TARGET_CARBS: int = int(os.getenv("DEFAULT_TARGET_CARBS", "250"))
     DEFAULT_TARGET_FATS: int = int(os.getenv("DEFAULT_TARGET_FATS", "60"))
+
+    # Timezone used when a gym's city isn't in the timezone map (most users are in India).
+    DEFAULT_TIMEZONE: str = os.getenv("DEFAULT_TIMEZONE", "Asia/Kolkata")
+
+    # Browser origins allowed to call the API. The mobile app doesn't need CORS.
+    CORS_ORIGINS: list[str] = _csv("CORS_ORIGINS")
+
+    # Simple per-instance rate limits
+    LOGIN_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("LOGIN_RATE_LIMIT_PER_MINUTE", "10"))
+    AI_RATE_LIMIT_PER_MINUTE: int = int(os.getenv("AI_RATE_LIMIT_PER_MINUTE", "10"))
+    AI_RATE_LIMIT_PER_DAY: int = int(os.getenv("AI_RATE_LIMIT_PER_DAY", "200"))
 
 
 settings = Settings()

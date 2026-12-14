@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 
-from app.api.deps import get_db, get_current_user, require_admin_in_same_gym
+from app.api.deps import get_db, get_current_user, require_admin, require_admin_in_same_gym
 from app.models.models import Gym
 from app.schemas.gym import GymCreate, GymOut
 
@@ -27,7 +27,8 @@ def list_gyms(location: str = Query(None), db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=GymOut, status_code=201)
-def create_gym(payload: GymCreate, db: Session = Depends(get_db)):
+def create_gym(payload: GymCreate, db: Session = Depends(get_db), admin=Depends(require_admin)):
+    """Admins only. Previously anyone could create gyms without logging in."""
     existing = db.query(Gym).filter(Gym.name == payload.name).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Gym already exists")

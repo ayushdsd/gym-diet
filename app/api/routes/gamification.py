@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from app.api.deps import get_db, get_current_user
 from app.models.models import User, UserBadge, Badge, XPLog
 from app.services.level_system import calculate_level, calculate_xp_for_next_level
+from app.services.streak_tracker import reconcile_streak
 
 router = APIRouter()
 
@@ -43,6 +44,10 @@ def get_gamification_profile(
     
     References Requirements: 11.4, 11.5
     """
+    # Streaks only change when a meal is logged, so bring them up to date on read
+    reconcile_streak(db, user)
+    db.commit()
+
     # Calculate current level and XP to next level
     current_level = calculate_level(user.total_xp)
     xp_to_next_level = calculate_xp_for_next_level(current_level, user.total_xp)
@@ -66,6 +71,10 @@ def get_gamification_profile(
         if xp_for_current_level > 0
         else 0.0
     )
+    # Level 1 starts at 0 XP even though its formula threshold is 100 XP
+    if current_level == 1:
+        level_progress_percentage = (user.total_xp or 0) / next_level_threshold * 100
+    level_progress_percentage = max(0.0, min(100.0, level_progress_percentage))
     
     return {
         "user_id": user.id,

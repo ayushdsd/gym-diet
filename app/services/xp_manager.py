@@ -8,10 +8,11 @@ records transactions in XPLog, and updates the user's total_xp.
 References Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 17.5
 """
 
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 from typing import Optional
 import threading
+import uuid
 import time
 import logging
 
@@ -217,7 +218,7 @@ def record_xp_transaction(
         reason=reason,
         source=source,
         reference_id=reference_id,
-        created_at=datetime.utcnow()
+        created_at=datetime.now(timezone.utc)
     )
     db.add(xp_log)
     db.flush()
@@ -296,25 +297,23 @@ def award_xp(
     breakdown["base_xp"] = base_xp
     breakdown["total_xp"] = total_xp
     
-    # Record XP transaction with unique reason
-    # Add timestamp to make reason unique for multiple meals per day
-    timestamp = datetime.utcnow().isoformat()
-    
-    if action_type == "meal_logged":
-        # Include timestamp to allow multiple meals per day
-        reason = f"Meal logged at {timestamp}"
-    elif action_type == "macro_goal":
-        completed = context.get("completed_macros", [])
-        # Include date to allow one macro goal award per day
-        date_str = datetime.utcnow().date().isoformat()
-        reason = f"Macro goals ({', '.join(completed)}) on {date_str}"
-    elif action_type == "daily_goal":
-        # Include date to allow one daily goal award per day
-        date_str = datetime.utcnow().date().isoformat()
-        reason = f"Daily goal completed on {date_str}"
-    else:
-        reason = f"{action_type} at {timestamp}"
-    
+    # Every XPLog reason must be unique per user (DB constraint uq_xplog_user_gym_reason).
+    # Callers that want "once per day" semantics pass an explicit, deterministic
+    # context["reason"] (see app/services/meal_logging.py) and check for it first.
+    now = datetime.now(timezone.utc)
+    timestamp = f"{now.isoformat()}#{uuid.uuid4().hex[:8]}"
+    reason = context.get("reason")
+    if not reason:
+        if action_type == "meal_logged" and reference_id is not None:
+            reason = f"meal_logged:{reference_id}"
+        elif action_type == "macro_goal":
+            completed = context.get("completed_macros", [])
+            reason = f"Macro goals ({', '.join(completed)}) at {timestamp}"
+        elif action_type == "daily_goal":
+            reason = f"Daily goal completed at {timestamp}"
+        else:
+            reason = f"{action_type} at {timestamp}"
+
     record_xp_transaction(
         db=db,
         user_id=user.id,

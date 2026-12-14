@@ -49,40 +49,77 @@ LOCATION_TIMEZONE_MAP = {
     "Toronto": "America/Toronto",
     "Vancouver": "America/Vancouver",
     "Mumbai": "Asia/Kolkata",
+    "Delhi": "Asia/Kolkata",
+    "Thane": "Asia/Kolkata",
+    "Navi Mumbai": "Asia/Kolkata",
+    "New Delhi": "Asia/Kolkata",
+    "Gurgaon": "Asia/Kolkata",
+    "Gurugram": "Asia/Kolkata",
+    "Noida": "Asia/Kolkata",
+    "Greater Noida": "Asia/Kolkata",
+    "Ghaziabad": "Asia/Kolkata",
+    "Faridabad": "Asia/Kolkata",
+    "Bangalore": "Asia/Kolkata",
+    "Bengaluru": "Asia/Kolkata",
+    "Hyderabad": "Asia/Kolkata",
+    "Chennai": "Asia/Kolkata",
+    "Kolkata": "Asia/Kolkata",
+    "Pune": "Asia/Kolkata",
+    "Ahmedabad": "Asia/Kolkata",
+    "Jaipur": "Asia/Kolkata",
+    "Lucknow": "Asia/Kolkata",
+    "Chandigarh": "Asia/Kolkata",
+    "Indore": "Asia/Kolkata",
+    "Bhopal": "Asia/Kolkata",
+    "Kochi": "Asia/Kolkata",
+    "Surat": "Asia/Kolkata",
+    "Nagpur": "Asia/Kolkata",
+    "Patna": "Asia/Kolkata",
     "Singapore": "Asia/Singapore",
     "Dubai": "Asia/Dubai",
 }
 
 
+_LOCATION_TIMEZONE_MAP_LOWER = {k.lower(): v for k, v in LOCATION_TIMEZONE_MAP.items()}
+
+
+def _default_timezone() -> str:
+    from app.core.config import settings
+    tz = settings.DEFAULT_TIMEZONE or "UTC"
+    try:
+        ZoneInfo(tz)
+        return tz
+    except (ZoneInfoNotFoundError, ValueError):
+        return "UTC"
+
+
 def get_user_timezone(user) -> str:
     """
     Get IANA timezone identifier from user's gym location.
-    
-    Includes fallback to UTC for invalid timezones (Requirement 15.6).
-    
-    Args:
-        user: User model instance with gym relationship loaded
-        
-    Returns:
-        IANA timezone identifier (e.g., 'America/New_York')
-        Falls back to UTC if location not found in mapping
-        
+
+    Matching is case-insensitive and ignores surrounding whitespace, and a
+    location such as "Saket, Delhi" matches on its last part. Unknown
+    locations fall back to settings.DEFAULT_TIMEZONE (Asia/Kolkata by default).
+
     References: Requirement 14.1, 14.8, 15.6
     """
-    if not user.gym:
-        logger.warning(f"User {user.id} has no gym, defaulting to UTC timezone")
-        return "UTC"
-    
-    location = user.gym.location
-    timezone = LOCATION_TIMEZONE_MAP.get(location, "UTC")
-    
-    if timezone == "UTC" and location not in ["UTC"]:
-        logger.warning(
-            f"No timezone mapping found for gym location '{location}' "
-            f"(user {user.id}), defaulting to UTC"
-        )
-    
-    return timezone
+    default_tz = _default_timezone()
+    gym = getattr(user, "gym", None)
+    if not gym:
+        logger.warning(f"User {getattr(user, 'id', '?')} has no gym, using default timezone {default_tz}")
+        return default_tz
+
+    location = (getattr(gym, "location", None) or "")
+    if not isinstance(location, str):
+        return default_tz
+    key = location.strip().lower()
+    tz = _LOCATION_TIMEZONE_MAP_LOWER.get(key)
+    if tz is None and "," in key:
+        tz = _LOCATION_TIMEZONE_MAP_LOWER.get(key.split(",")[-1].strip())
+    if tz is None:
+        logger.info(f"No timezone mapping for gym location '{location}', using {default_tz}")
+        return default_tz
+    return tz
 
 
 def convert_to_user_timezone(timestamp: datetime, timezone_str: str) -> datetime:

@@ -199,7 +199,7 @@ def check_for_streak_break(
     """
     # Get user's timezone and yesterday's date
     timezone_str = get_user_timezone(user)
-    today = datetime.now().astimezone().date()
+    today = get_user_date(datetime.utcnow(), timezone_str)
     yesterday = today - timedelta(days=1)
     
     # Check if yesterday was active
@@ -284,3 +284,50 @@ def consume_streak_freeze(
     db.flush()
     
     return True
+
+
+def reconcile_streak(db: Session, user: User) -> int:
+    """
+    Bring the stored streak up to date when the user opens the app.
+
+    Nothing runs at midnight, so a user who stopped logging would keep showing
+    their old streak. This looks at the days missed since the last active (or
+    frozen) day, uses streak freezes to cover them if the user has enough,
+    and otherwise resets the streak to 0. Safe to call on every read.
+
+    Returns the current streak. Flushes but doesn't commit.
+    """
+    if not user.current_streak:
+        return user.current_streak or 0
+
+    timezone_str = get_user_timezone(user)
+    today = get_user_date(datetime.utcnow(), timezone_str)
+    yesterday = today - timedelta(days=1)
+
+    last_covered = (
+        db.query(StreakHistory.date)
+        .filter(
+            StreakHistory.user_id == user.id,
+            StreakHistory.date <= today,
+            (StreakHistory.is_active == True) | (StreakHistory.freeze_used == True),  # noqa: E712
+        )
+        .order_by(StreakHistory.date.desc())
+        .first()
+    )
+    if last_covered is None:
+        # No history to judge from (e.g. legacy data); leave the streak alone
+        return user.current_streak
+
+    last_date = last_covered[0]
+    if last_date >= yesterday:
+        return user.current_streak
+
+    missed_days = [last_date + timedelta(days=i) for i in range(1, (yesterday - last_date).days + 1)]
+    if (user.streak_freeze_count or 0) >= len(missed_days):
+        for day in missed_days:
+            consume_streak_freeze(db, user, day)
+        logger.info(f"Used {len(missed_days)} streak freeze(s) for user {user.id}")
+    else:
+        user.current_streak = 0
+    db.flush()
+    return user.current_streak

@@ -10,7 +10,7 @@ Includes retry logic for failed badge unlocks (Requirement 15.4).
 References Requirements: 5.1, 5.2, 5.3, 5.4, 5.6, 15.4
 """
 
-from datetime import datetime
+from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import func
@@ -35,10 +35,10 @@ BADGE_DEFINITIONS = {
     },
     "consistent_logger": {
         "name": "Consistent Logger",
-        "description": "Logged meals 7 days in a row",
+        "description": "Logged 50 meals",
         "tier": "silver",
         "icon": "📝",
-        "condition": lambda db, user, context: user.current_streak >= 7
+        "condition": lambda db, user, context: context.get("meal_count", 0) >= 50
     },
     "macro_master": {
         "name": "Macro Master",
@@ -187,6 +187,9 @@ def unlock_badge(db: Session, user_id: int, badge_id: int) -> UserBadge | None:
         >>> user_badge = unlock_badge(db, 1, 5)
         >>> # Returns UserBadge instance or None if duplicate
     """
+    # A savepoint keeps a duplicate unlock from rolling back the caller's
+    # whole transaction (e.g. the meal that triggered the check).
+    savepoint = db.begin_nested()
     try:
         user_badge = UserBadge(
             user_id=user_id,
@@ -195,10 +198,11 @@ def unlock_badge(db: Session, user_id: int, badge_id: int) -> UserBadge | None:
         )
         db.add(user_badge)
         db.flush()  # Flush to catch unique constraint violations
+        savepoint.commit()
         return user_badge
     except IntegrityError:
         # Badge already unlocked (unique constraint violation)
-        db.rollback()
+        savepoint.rollback()
         return None
 
 
@@ -228,6 +232,7 @@ def unlock_badge_with_retry(
         >>> # Returns UserBadge instance or None
     """
     for attempt in range(max_retries):
+        savepoint = db.begin_nested()
         try:
             user_badge = UserBadge(
                 user_id=user_id,
@@ -236,17 +241,18 @@ def unlock_badge_with_retry(
             )
             db.add(user_badge)
             db.flush()  # Flush to catch unique constraint violations
+            savepoint.commit()
             logger.info(f"Badge {badge_id} unlocked for user {user_id}")
             return user_badge
         except IntegrityError:
             # Badge already unlocked (unique constraint violation)
             # Don't retry for this error
-            db.rollback()
+            savepoint.rollback()
             logger.debug(f"Badge {badge_id} already unlocked for user {user_id}")
             return None
         except Exception as e:
-            # Other database errors - retry
-            db.rollback()
+            # Other database errors - retry (only this savepoint is rolled back)
+            savepoint.rollback()
             logger.warning(
                 f"Badge unlock attempt {attempt + 1}/{max_retries} failed "
                 f"for user {user_id}, badge {badge_id}: {e}"

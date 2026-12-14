@@ -37,3 +37,30 @@ def weekly_averages(rows: Iterable, days: int = 7) -> Dict[str, float]:
         "days": d,
     }
 
+
+
+# Activity factor for regular gym-goers (lightly-to-moderately active).
+ACTIVITY_FACTOR = 1.45
+GOAL_CALORIE_FACTOR = {"fat_loss": 0.8, "maintenance": 1.0, "muscle_gain": 1.1}
+
+
+def calculate_targets(gender: str, age: int, height_cm: int, weight_kg: int, goal_type: str) -> Dict[str, int]:
+    """Daily calorie and macro targets.
+
+    Mifflin-St Jeor BMR x activity factor = TDEE, then -20% for fat loss or
+    +10% for muscle gain. Macros split 30% protein / 40% carbs / 30% fats.
+    Keep in sync with mobile/store/useOnboarding.ts.
+    """
+    if gender == "male":
+        bmr = 10 * weight_kg + 6.25 * height_cm - 5 * age + 5
+    else:
+        bmr = 10 * weight_kg + 6.25 * height_cm - 5 * age - 161
+    tdee = bmr * ACTIVITY_FACTOR
+    calories = round(tdee * GOAL_CALORIE_FACTOR.get(goal_type, 1.0))
+    calories = max(1200, calories)
+    return {
+        "calories": calories,
+        "protein": round(calories * 0.3 / 4),
+        "carbs": round(calories * 0.4 / 4),
+        "fats": round(calories * 0.3 / 9),
+    }
