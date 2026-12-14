@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import Integer, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
+from sqlalchemy import JSON, Integer, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -35,7 +35,9 @@ class User(Base):
     target_protein: Mapped[int | None] = mapped_column(Integer, nullable=True)
     target_carbs: Mapped[int | None] = mapped_column(Integer, nullable=True)
     target_fats: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    
+    # ISO week ("2026-W51") of the last free weekly streak freeze
+    free_freeze_week: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     gym: Mapped[Gym] = relationship(back_populates="users")
     meal_logs: Mapped[list["MealLog"]] = relationship(back_populates="user", cascade="all, delete-orphan")
@@ -54,8 +56,33 @@ class MealLog(Base):
     carbs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     fats: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     calories: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # When the meal was eaten (can be earlier today or yesterday). All day totals use this.
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    # breakfast | lunch | snack | dinner
+    meal_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # [{food_id, name, quantity, unit, protein, carbs, fats, calories}]
+    items: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # manual | food | ai | repeat | favorite
+    source: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # When it was actually logged in the app
+    logged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     user: Mapped[User] = relationship(back_populates="meal_logs")
+
+
+class SavedMeal(Base):
+    """A favourite meal the user can log again in one tap."""
+    __tablename__ = "saved_meal"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    meal_type: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    items: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    protein: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    carbs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    fats: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    calories: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
 
 
 class XPLog(Base):

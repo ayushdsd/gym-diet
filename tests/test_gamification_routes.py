@@ -114,7 +114,7 @@ class TestGamificationProfile:
         assert result["current_level"] == 5
         assert result["current_streak"] == 8
         assert result["highest_streak"] == 15
-        assert result["streak_freeze_count"] == 1
+        assert result["streak_freeze_count"] == 2  # 1 earned + 1 free weekly freeze
     
     def test_get_profile_level_calculations(self, db_session: Session, test_user: User, seed_badges):
         """Test that level and XP calculations are correct"""
@@ -214,7 +214,7 @@ class TestGamificationProfile:
         assert result["xp_to_next_level"] == 400  # Level 2 requires 400 XP
         assert result["current_streak"] == 0
         assert result["highest_streak"] == 0
-        assert result["streak_freeze_count"] == 0
+        assert result["streak_freeze_count"] == 1  # free weekly freeze
 
 
 class TestGetBadges:

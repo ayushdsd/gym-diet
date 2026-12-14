@@ -1,21 +1,24 @@
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
-from app.models.models import MealLog, User
-from app.schemas.meal import MealCreate, MealOut
+from app.models.models import MealLog, SavedMeal, User
+from app.schemas.meal import MealCreate, MealOut, MealUpdate, RepeatMeal, SavedMealCreate
 from app.services.meal_logging import (
+    build_meal_fields,
+    completed_goals,
     delete_meal_and_xp,
     get_user_targets,
     local_day_bounds,
     local_today,
     log_meal,
-    macro_in_range,
     meal_local_date,
+    update_meal,
 )
+from app.services.meal_logging import serialize_meal
 from app.services.nutrition import sum_macros, weekly_averages
 
 router = APIRouter()
@@ -25,7 +28,13 @@ logger = logging.getLogger(__name__)
 @router.post("", status_code=201)
 def create_meal(payload: MealCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     try:
-        return log_meal(db, user, payload.protein, payload.carbs, payload.fats, payload.description)
+        return log_meal(
+            db, user, payload.protein, payload.carbs, payload.fats, payload.description,
+            items=[i.model_dump() for i in payload.items] if payload.items else None,
+            meal_type=payload.meal_type,
+            eaten_at=payload.eaten_at,
+            source=payload.source,
+        )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception:
@@ -51,17 +60,23 @@ def get_today_meals(db: Session = Depends(get_db), user: User = Depends(get_curr
     return _today_rows(db, user)
 
 
-@router.get("/weekly", response_model=list[MealOut])
-def get_weekly_meals(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    now = datetime.now(timezone.utc)
-    start = now - timedelta(days=7)
+def _last_7_days_rows(db: Session, user: User):
+    """Meals from the last 7 local days, today included."""
+    today = local_today(user)
+    start, _ = local_day_bounds(user, today - timedelta(days=6))
+    _, end = local_day_bounds(user, today)
     rows = (
         db.query(MealLog)
-        .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= start, MealLog.created_at <= now)
+        .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= start, MealLog.created_at < end)
         .order_by(MealLog.created_at.desc())
         .all()
     )
-    return rows
+    return today, rows
+
+
+@router.get("/weekly", response_model=list[MealOut])
+def get_weekly_meals(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    return _last_7_days_rows(db, user)[1]
 
 
 @router.get("/totals/daily")
@@ -73,15 +88,13 @@ def get_daily_totals(db: Session = Depends(get_db), user: User = Depends(get_cur
 
 @router.get("/averages/weekly")
 def get_weekly_averages(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    now = datetime.now(timezone.utc)
-    start = now - timedelta(days=7)
-    rows = (
-        db.query(MealLog)
-        .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= start, MealLog.created_at <= now)
-        .all()
-    )
-    avg = weekly_averages(rows, days=7)
-    return {"start": start.date().isoformat(), "end": now.date().isoformat(), "averages": avg}
+    """Average per day over the days in the last week that have meals logged,
+    so a new user (or a missed day) doesn't drag the average down."""
+    today, rows = _last_7_days_rows(db, user)
+    days_logged = len({meal_local_date(user, m) for m in rows})
+    avg = weekly_averages(rows, days=max(days_logged, 1))
+    avg["days_logged"] = days_logged
+    return {"start": (today - timedelta(days=6)).isoformat(), "end": today.isoformat(), "averages": avg}
 
 
 @router.get("/monthly-goals")
@@ -89,7 +102,7 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
     """
     Returns monthly goal completion data for the current month.
     Each day is marked as:
-    - completed: macros within ±10% of target
+    - completed: protein >= 90% of target and calories within ±10%
     - missed: has data but didn't meet goals
     - no_data: no meals logged
     """
@@ -137,12 +150,8 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
             totals = daily_totals[day_str]
             total_days_with_data += 1
             
-            # Check if within ±10% of targets
-            protein_ok = macro_in_range(totals["protein"], TARGETS["protein"])
-            carbs_ok = macro_in_range(totals["carbs"], TARGETS["carbs"])
-            fats_ok = macro_in_range(totals["fats"], TARGETS["fats"])
-            
-            goal_completed = protein_ok and carbs_ok and fats_ok
+            # Protein at least 90% of target and calories within 10%
+            goal_completed = len(completed_goals(totals, TARGETS)) == 2
             
             if goal_completed:
                 completed_count += 1
@@ -171,6 +180,181 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
         "total_days": len(days_data),
         "completion_rate": round(completion_rate, 1)
     }
+
+
+# ---------------------------------------------------------------------------
+# Repeat and favourites
+# ---------------------------------------------------------------------------
+
+def _meal_key(m: MealLog) -> tuple:
+    return ((m.description or "").strip().lower(), m.protein, m.carbs, m.fats)
+
+
+@router.get("/recent")
+def get_recent_meals(
+    limit: int = 8,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Distinct meals from the last 30 days, most recent first, for one-tap repeat.
+    Also returns yesterday's meals by type ("same as yesterday's breakfast")."""
+    today = local_today(user)
+    start, _ = local_day_bounds(user, today - timedelta(days=30))
+    rows = (
+        db.query(MealLog)
+        .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= start)
+        .order_by(MealLog.created_at.desc())
+        .limit(300)
+        .all()
+    )
+    seen, recent, counts = set(), [], {}
+    for m in rows:
+        counts[_meal_key(m)] = counts.get(_meal_key(m), 0) + 1
+    for m in rows:
+        key = _meal_key(m)
+        if key in seen:
+            continue
+        seen.add(key)
+        recent.append({**serialize_meal(m), "times_logged": counts[key]})
+        if len(recent) >= max(1, min(limit, 20)):
+            break
+    yesterday = today - timedelta(days=1)
+    yesterday_meals = {}
+    for m in rows:
+        if meal_local_date(user, m) == yesterday and m.meal_type and m.meal_type not in yesterday_meals:
+            yesterday_meals[m.meal_type] = serialize_meal(m)
+    return {"recent": recent, "yesterday": yesterday_meals}
+
+
+def _own_meal(db: Session, user: User, meal_id: int) -> MealLog:
+    meal = db.query(MealLog).filter(
+        MealLog.id == meal_id, MealLog.user_id == user.id, MealLog.gym_id == user.gym_id
+    ).first()
+    if not meal:
+        raise HTTPException(status_code=404, detail="Meal not found")
+    return meal
+
+
+@router.post("/{meal_id}/repeat", status_code=201)
+def repeat_meal(
+    meal_id: int,
+    payload: RepeatMeal | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """Log a copy of an earlier meal, now (or at eaten_at)."""
+    src = _own_meal(db, user, meal_id)
+    payload = payload or RepeatMeal()
+    try:
+        return log_meal(
+            db, user, src.protein, src.carbs, src.fats, src.description,
+            items=src.items or None,
+            meal_type=payload.meal_type or src.meal_type,
+            eaten_at=payload.eaten_at,
+            source="repeat",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+def _serialize_saved(s: SavedMeal) -> dict:
+    return {
+        "id": s.id,
+        "name": s.name,
+        "meal_type": s.meal_type,
+        "items": s.items or [],
+        "protein": s.protein,
+        "carbs": s.carbs,
+        "fats": s.fats,
+        "calories": s.calories,
+    }
+
+
+@router.get("/favorites")
+def list_favorites(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rows = db.query(SavedMeal).filter(SavedMeal.user_id == user.id).order_by(SavedMeal.created_at.desc()).all()
+    return {"favorites": [_serialize_saved(s) for s in rows]}
+
+
+@router.post("/favorites", status_code=201)
+def create_favorite(payload: SavedMealCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if db.query(SavedMeal).filter(SavedMeal.user_id == user.id).count() >= 50:
+        raise HTTPException(status_code=400, detail="too_many_favorites")
+    if payload.meal_id is not None:
+        src = _own_meal(db, user, payload.meal_id)
+        items, p, c, f = src.items, src.protein, src.carbs, src.fats
+        name = payload.name or src.description or "My meal"
+        meal_type = payload.meal_type or src.meal_type
+    else:
+        try:
+            fields = build_meal_fields(
+                payload.protein, payload.carbs, payload.fats, payload.name,
+                [i.model_dump() for i in payload.items] if payload.items else None,
+            )
+        except ValueError as e:
+            raise HTTPException(status_code=400, detail=str(e))
+        items, p, c, f = fields["items"], fields["protein"], fields["carbs"], fields["fats"]
+        name = payload.name or fields["description"] or "My meal"
+        meal_type = payload.meal_type
+    saved = SavedMeal(
+        user_id=user.id, name=name[:120], meal_type=meal_type, items=items,
+        protein=p, carbs=c, fats=f, calories=p * 4 + c * 4 + f * 9,
+    )
+    db.add(saved)
+    db.commit()
+    db.refresh(saved)
+    return _serialize_saved(saved)
+
+
+@router.delete("/favorites/{fav_id}", status_code=200)
+def delete_favorite(fav_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    saved = db.query(SavedMeal).filter(SavedMeal.id == fav_id, SavedMeal.user_id == user.id).first()
+    if not saved:
+        raise HTTPException(status_code=404, detail="Favourite not found")
+    db.delete(saved)
+    db.commit()
+    return {"success": True}
+
+
+@router.post("/favorites/{fav_id}/log", status_code=201)
+def log_favorite(
+    fav_id: int,
+    payload: RepeatMeal | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    saved = db.query(SavedMeal).filter(SavedMeal.id == fav_id, SavedMeal.user_id == user.id).first()
+    if not saved:
+        raise HTTPException(status_code=404, detail="Favourite not found")
+    payload = payload or RepeatMeal()
+    try:
+        return log_meal(
+            db, user, saved.protein, saved.carbs, saved.fats, saved.name,
+            items=saved.items or None,
+            meal_type=payload.meal_type or saved.meal_type,
+            eaten_at=payload.eaten_at,
+            source="favorite",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
+# ---------------------------------------------------------------------------
+# Edit and delete
+# ---------------------------------------------------------------------------
+
+@router.patch("/{meal_id}")
+def edit_meal(meal_id: int, payload: MealUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Edit a meal without losing its XP. Goal XP is rechecked for the day."""
+    meal = _own_meal(db, user, meal_id)
+    changes = payload.model_dump(exclude_unset=True)
+    if "items" in changes and changes["items"] is not None:
+        changes["items"] = [i.model_dump() for i in payload.items]
+    try:
+        return update_meal(db, user, meal, changes)
+    except ValueError as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 @router.delete("/{meal_id}", status_code=200)
