@@ -7,10 +7,31 @@ from openai import OpenAI, APIError, RateLimitError, APIConnectionError
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.core.config import settings
-from app.schemas.ai import AIResult
+from app.schemas.ai import AIItem, AIResult
 
 
-SYSTEM_PROMPT = "You are a certified Indian fitness diet assistant. Keep replies short. Never give medical diagnosis. Respond ONLY with JSON: {intent:'log_meal|suggestion|progress',protein:number|null,carbs:number|null,fats:number|null,reply:string}"
+RESPONSE_FORMAT = """Respond ONLY with a JSON object:
+{"intent": "log_meal" | "suggestion" | "progress" | "question",
+ "items": [{"name": string, "quantity": number, "unit": string, "protein": number, "carbs": number, "fats": number}],
+ "meal_type": "breakfast" | "lunch" | "snack" | "dinner" | null,
+ "reply": string}
+
+Rules:
+- intent is "log_meal" ONLY when the user says they ate or drank something, or asks you to log it
+  (e.g. "2 roti, dal, thoda chawal", "had 3 eggs", "lunch mein rajma chawal khaya", "log a whey shake").
+  Questions like "how much protein in paneer?" are "question", never "log_meal".
+- The user may write in English, Hindi or Hinglish. Split the meal into separate foods.
+  Use common Indian names in "name" (roti, dal, chawal/rice, paneer bhurji, chole, egg, whey...).
+- quantity is a number. "thoda"/"half" = 0.5, "ek" = 1, "do" = 2. Default 1.
+- unit is the household unit: roti, katori (bowl), plate, piece, glass, scoop, egg, slice, or "g"/"ml" when the user gives weight.
+  Assume Indian home portions: 1 katori = 150 g cooked, 1 roti = 40 g, 1 plate rice = 2 katori.
+- protein/carbs/fats are your best estimate in grams for the WHOLE quantity of that item.
+- items is [] unless intent is "log_meal".
+- meal_type: from the message if stated, else null.
+- reply: one or two short, friendly sentences. For log_meal, list what you understood and ask them to check and tap Log.
+  Never claim the meal is already saved."""
+
+SYSTEM_PROMPT = "You are a certified Indian fitness diet assistant. Keep replies short. Never give medical diagnosis.\n" + RESPONSE_FORMAT
 
 
 def _extract_json(text: str) -> Optional[str]:
@@ -65,6 +86,10 @@ def build_enhanced_system_prompt(user, db: Session) -> str:
     from app.services.level_system import calculate_level
     from app.services.meal_logging import get_user_targets, local_day_bounds, local_today
 
+    from zoneinfo import ZoneInfo
+    from app.services.timezone_utils import get_user_timezone
+
+    local_now = datetime.now(timezone.utc).astimezone(ZoneInfo(get_user_timezone(user))).strftime("%A %H:%M")
     level = calculate_level(user.total_xp or 0)
     targets = get_user_targets(user)
 
@@ -102,8 +127,10 @@ USER PROFILE:
 
 {progress}
 
+Current local time: {local_now}
+
 Keep replies short and motivating. Never give medical diagnosis.
-Respond ONLY with JSON: {{intent:'log_meal|suggestion|progress',protein:number|null,carbs:number|null,fats:number|null,reply:string}}"""
+""" + RESPONSE_FORMAT
 
 
 def get_conversation_context(user_id: int, db: Session, limit: int = 5) -> list:
@@ -160,7 +187,7 @@ def call_openai_with_context(
                 messages=messages,
                 temperature=0.2,
                 response_format={"type": "json_object"},
-                max_tokens=500
+                max_tokens=700
             )
             
             content = chat.choices[0].message.content or ""
@@ -177,3 +204,47 @@ def call_openai_with_context(
             continue
     
     return None, last_error
+
+
+def build_meal_draft(result: AIResult) -> dict:
+    """
+    Turn the model's items into a meal draft the user confirms before saving.
+    Foods we know use our food list (so "2 roti" is always the same numbers);
+    anything else keeps the model's estimate.
+    """
+    from app.services.foods import (
+        describe_items, find_food, item_from_food, normalize_items, parse_quantity, servings_for, sum_items,
+    )
+
+    raw = list(result.items)
+    if not raw and None not in (result.protein, result.carbs, result.fats):
+        raw = [AIItem(name="Meal", quantity=1, unit="serving", protein=result.protein, carbs=result.carbs, fats=result.fats)]
+
+    items = []
+    for it in raw[:15]:
+        qty = parse_quantity(it.quantity)
+        if qty <= 0:
+            continue
+        food = find_food(it.name)
+        if food:
+            entry = item_from_food(food, servings_for(food, qty, it.unit))
+            entry["matched"] = True
+            items.append(entry)
+            continue
+        if None in (it.protein, it.carbs, it.fats):
+            continue
+        custom = normalize_items([{
+            "food_id": None, "name": it.name.strip().capitalize()[:80], "quantity": qty,
+            "unit": it.unit or "serving", "protein": it.protein, "carbs": it.carbs, "fats": it.fats,
+        }])
+        for c in custom:
+            c["matched"] = False
+            items.append(c)
+
+    meal_type = result.meal_type if result.meal_type in ("breakfast", "lunch", "snack", "dinner") else None
+    return {
+        "items": items,
+        "totals": sum_items(items),
+        "meal_type": meal_type,
+        "description": describe_items(items) if items else None,
+    }

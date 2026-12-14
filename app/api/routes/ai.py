@@ -7,12 +7,9 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, get_db
 from app.core.config import settings
 from app.core.rate_limit import limiter
-from app.models.models import ChatMessage, MealLog, User
+from app.models.models import ChatMessage, User
 from app.schemas.ai import AIRequest
-from app.schemas.meal import MAX_MACRO_GRAMS
-from app.services.ai import call_openai_with_context
-from app.services.meal_logging import log_meal
-from app.services.nutrition import weekly_averages
+from app.services.ai import build_meal_draft, call_openai_with_context
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -42,14 +39,6 @@ def get_chat_history(db: Session = Depends(get_db), user: User = Depends(get_cur
     }
 
 
-def _macro(value) -> int | None:
-    try:
-        v = int(round(float(value)))
-    except (TypeError, ValueError):
-        return None
-    return v if 0 <= v <= MAX_MACRO_GRAMS else None
-
-
 @router.post("/message")
 def ai_message(payload: AIRequest, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     # Protect the OpenAI bill: per-user limits per minute and per day
@@ -70,25 +59,16 @@ def ai_message(payload: AIRequest, db: Session = Depends(get_db), user: User = D
     db.commit()
 
     if result.intent == "log_meal":
-        protein, carbs, fats = _macro(result.protein), _macro(result.carbs), _macro(result.fats)
-        if protein is None or carbs is None or fats is None:
-            return {"reply": result.reply, "intent": result.intent, "status": "need_macros"}
-        # Same path as POST /meals: XP, streaks and badges all apply
-        logged = log_meal(db, user, protein, carbs, fats, description="Logged via AI coach")
-        return {
-            "reply": result.reply,
-            "intent": result.intent,
-            "meal": logged["meal"],
-            "gamification": logged["gamification"],
-        }
+        # Nothing is saved yet: the app shows the items for the user to check,
+        # then saves them with POST /meals (source="ai").
+        draft = build_meal_draft(result)
+        if not draft["items"]:
+            return {"reply": result.reply, "intent": result.intent, "status": "need_details"}
+        return {"reply": result.reply, "intent": result.intent, "draft": draft}
 
     if result.intent == "progress":
-        start = now - timedelta(days=7)
-        rows = (
-            db.query(MealLog)
-            .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= start, MealLog.created_at <= now)
-            .all()
-        )
-        return {"reply": result.reply, "intent": result.intent, "averages": weekly_averages(rows, days=7)}
+        from app.api.routes.meals import get_weekly_averages
+
+        return {"reply": result.reply, "intent": result.intent, "averages": get_weekly_averages(db, user)["averages"]}
 
     return {"reply": result.reply, "intent": result.intent}

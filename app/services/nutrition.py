@@ -42,14 +42,18 @@ def weekly_averages(rows: Iterable, days: int = 7) -> Dict[str, float]:
 # Activity factor for regular gym-goers (lightly-to-moderately active).
 ACTIVITY_FACTOR = 1.45
 GOAL_CALORIE_FACTOR = {"fat_loss": 0.8, "maintenance": 1.0, "muscle_gain": 1.1}
+# Protein per kg of body weight. Higher when cutting to keep muscle.
+PROTEIN_G_PER_KG = {"fat_loss": 2.0, "maintenance": 1.6, "muscle_gain": 1.8}
+FAT_SHARE = 0.25  # 25% of calories from fat; carbs get the rest
 
 
 def calculate_targets(gender: str, age: int, height_cm: int, weight_kg: int, goal_type: str) -> Dict[str, int]:
     """Daily calorie and macro targets.
 
     Mifflin-St Jeor BMR x activity factor = TDEE, then -20% for fat loss or
-    +10% for muscle gain. Macros split 30% protein / 40% carbs / 30% fats.
-    Keep in sync with mobile/store/useOnboarding.ts.
+    +10% for muscle gain. Protein is set per kg of body weight (1.6-2.0 g/kg,
+    capped at 35% of calories), fats are 25% of calories, carbs fill the rest.
+    Keep in sync with mobile/store/useOnboarding.ts and the 000016 migration.
     """
     if gender == "male":
         bmr = 10 * weight_kg + 6.25 * height_cm - 5 * age + 5
@@ -58,9 +62,8 @@ def calculate_targets(gender: str, age: int, height_cm: int, weight_kg: int, goa
     tdee = bmr * ACTIVITY_FACTOR
     calories = round(tdee * GOAL_CALORIE_FACTOR.get(goal_type, 1.0))
     calories = max(1200, calories)
-    return {
-        "calories": calories,
-        "protein": round(calories * 0.3 / 4),
-        "carbs": round(calories * 0.4 / 4),
-        "fats": round(calories * 0.3 / 9),
-    }
+    protein = round(weight_kg * PROTEIN_G_PER_KG.get(goal_type, 1.6))
+    protein = min(protein, round(calories * 0.35 / 4))
+    fats = round(calories * FAT_SHARE / 9)
+    carbs = max(0, round((calories - protein * 4 - fats * 9) / 4))
+    return {"calories": calories, "protein": protein, "carbs": carbs, "fats": fats}
