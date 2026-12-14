@@ -1,4 +1,4 @@
-import { Stack } from "expo-router";
+import { Stack, router } from "expo-router";
 import { useEffect } from "react";
 import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
@@ -19,7 +19,6 @@ import { colors } from "../constants/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "../global.css";
-import { requestNotificationPermissions, scheduleAllReminders } from "../services/notificationService";
 import { installSessionGuard } from "../services/sessionGuard";
 import { useAuth } from "../store/useAuth";
 import { wakeServer } from "../config/api";
@@ -61,15 +60,14 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // Request notification permissions and schedule reminders on app start
-    const setupNotifications = async () => {
-      const granted = await requestNotificationPermissions();
-      if (granted) {
-        await scheduleAllReminders();
-      }
-    };
-
-    setupNotifications();
+    // Tapping a meal reminder opens the log meal screen
+    if (Platform.OS === "web") return;
+    const Notifications = require("expo-notifications");
+    const sub = Notifications.addNotificationResponseReceivedListener((response: any) => {
+      const url = response?.notification?.request?.content?.data?.url;
+      if (typeof url === "string" && useAuth.getState().token) router.push(url as any);
+    });
+    return () => sub.remove();
   }, []);
 
   if (!ready) {

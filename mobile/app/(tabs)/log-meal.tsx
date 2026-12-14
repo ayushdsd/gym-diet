@@ -1,20 +1,36 @@
-import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TextInput } from "react-native";
+import { View, Text, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, TextInput, Pressable } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { useState, useRef } from "react";
-import { useRouter } from "expo-router";
-import { apiService } from "../../services/api";
+import Animated, { FadeInDown, FadeIn, LinearTransition } from "react-native-reanimated";
+import { useState, useRef, useEffect, useMemo } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { useGamification } from "../../store/useGamification";
+import { apiService, apiErrorCode, FavoriteMeal, Meal, MealDraft, MealItem, MealType, RecentMealsResponse } from "../../services/api";
 import { useAuth } from "../../store/useAuth";
 import { useMeals } from "../../store/useMeals";
-import { useGamification } from "../../store/useGamification";
-import { useAnimationController } from "../../hooks/useAnimationController";
+import { useFoods } from "../../store/useFoods";
 import { CustomModal } from "../../components/CustomModal";
 import { useCustomModal } from "../../hooks/useCustomModal";
 import { haptics } from "../../utils/haptics";
-import { API_BASE_URL } from "../../config/api";
 import { colors, spacing, borderRadius, type, gutter, fonts } from "../../constants/theme";
 import { Button, InlineBanner, ScreenHeader, StickyFooter, TextField } from "../../components/ui";
-import { CheckIcon } from "../../components/icons/icons";
+import { CheckIcon, SearchIcon, PlusIcon, StarIcon, ClockIcon, EditIcon } from "../../components/icons/icons";
+import { Chip } from "../../components/Chip";
+import { MealItemRow } from "../../components/MealItemRow";
+import { applyMealSaved } from "../../utils/mealSaved";
+import {
+  MEAL_TYPES,
+  MEAL_TYPE_LABELS,
+  When,
+  eatenAtFor,
+  guessMealType,
+  itemFromFood,
+  itemsPayload,
+  quantityStep,
+  searchFoods,
+  sumItems,
+  withQuantity,
+} from "../../utils/meals";
 
 type MacroKey = "protein" | "carbs" | "fats";
 
@@ -70,305 +86,542 @@ function MacroInput({
   );
 }
 
-export default function LogMeal() {
+/** A tappable saved meal (recent or favourite). */
+function QuickMeal({
+  title,
+  subtitle,
+  onPress,
+  onLongPress,
+  icon,
+  testID,
+}: {
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  onLongPress?: () => void;
+  icon?: React.ReactNode;
+  testID?: string;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      onPress={() => {
+        haptics.light();
+        onPress();
+      }}
+      onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}, ${subtitle}`}
+      accessibilityHint={onLongPress ? "Long press to remove" : undefined}
+      style={({ pressed }) => [styles.quick, pressed && { opacity: 0.85 }]}
+    >
+      {icon ? <View style={styles.quickIcon}>{icon}</View> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.quickTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.quickSub} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      </View>
+      <PlusIcon size={18} color={colors.primary} strokeWidth={2.5} />
+    </Pressable>
+  );
+}
+
+function mealSubtitle(m: { calories: number; protein: number }) {
+  return `${m.calories} kcal · P ${m.protein}g`;
+}
+
+type LogMealParams = { mealId?: string; draft?: string; manual?: string };
+
+/** Link to this screen. Always pass every param so old ones don't stick (it's a tab screen). */
+export function logMealHref(params: LogMealParams = {}) {
+  return { pathname: "/(tabs)/log-meal" as const, params: { mealId: "", draft: "", manual: "", ...params } };
+}
+
+/**
+ * Tab screens stay mounted, so the form is only rendered while the screen is
+ * focused, and re-created when it's opened for a different meal or draft.
+ */
+export default function LogMealScreen() {
+  const focused = useIsFocused();
+  const params = useLocalSearchParams<LogMealParams>();
+  if (!focused) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+  return <LogMeal key={`${params.mealId || ""}|${params.draft || ""}|${params.manual || ""}`} />;
+}
+
+function LogMeal() {
   const router = useRouter();
+  const params = useLocalSearchParams<LogMealParams>();
   const token = useAuth((s) => s.token);
-  const { addMeal } = useMeals();
-  const { updateStreak, unlockBadge, saveStateSnapshot, rollback, persistData } = useGamification();
-  const { triggerXPAnimation, triggerLevelUpAnimation, triggerBadgeAnimation } = useAnimationController();
+  const todayMeals = useMeals((s) => s.todayMeals);
+  const { foods, byId, load: loadFoods } = useFoods();
+
+  const editingMeal: Meal | undefined = useMemo(
+    () => (params.mealId ? todayMeals.find((m) => String(m.id) === String(params.mealId)) : undefined),
+    // only on open
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [params.mealId]
+  );
+  const isEdit = !!editingMeal;
+
+  const [mealType, setMealType] = useState<MealType>(editingMeal?.meal_type || guessMealType());
+  const [when, setWhen] = useState<When>("now");
+  const [items, setItems] = useState<MealItem[]>([]);
+  const [query, setQuery] = useState("");
+  const [manual, setManual] = useState(params.manual === "1");
   const [description, setDescription] = useState("");
   const [protein, setProtein] = useState("");
   const [carbs, setCarbs] = useState("");
   const [fats, setFats] = useState("");
+  const [saveFavorite, setSaveFavorite] = useState(false);
   const [loading, setLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [missing, setMissing] = useState<Partial<Record<MacroKey, boolean>>>({});
+  const [recent, setRecent] = useState<RecentMealsResponse | null>(null);
+  const [favorites, setFavorites] = useState<FavoriteMeal[]>([]);
   const successModal = useCustomModal();
+  const confirmModal = useCustomModal();
   const carbsRef = useRef<TextInput>(null);
   const fatsRef = useRef<TextInput>(null);
 
-  const proteinN = parseInt(protein || "0", 10) || 0;
-  const carbsN = parseInt(carbs || "0", 10) || 0;
-  const fatsN = parseInt(fats || "0", 10) || 0;
-  const kcal = proteinN * 4 + carbsN * 4 + fatsN * 9;
+  // Load the food list, recent meals and favourites
+  useEffect(() => {
+    if (!token) return;
+    apiService.setToken(token);
+    loadFoods();
+    if (!isEdit) {
+      apiService.getRecentMeals().then(setRecent).catch(() => {});
+      apiService.getFavorites().then((r) => setFavorites(r.favorites)).catch(() => {});
+    }
+  }, [token]);
+
+  // Prefill: editing a meal, or an AI draft opened for changes
+  useEffect(() => {
+    if (editingMeal) {
+      loadInto(editingMeal);
+      return;
+    }
+    if (params.draft) {
+      try {
+        const draft = JSON.parse(String(params.draft)) as MealDraft;
+        setItems(draft.items || []);
+        if (draft.meal_type) setMealType(draft.meal_type);
+      } catch {
+        // ignore a bad draft
+      }
+    }
+  }, []);
+
+  function loadInto(m: { items?: MealItem[] | null; description?: string | null; name?: string; protein: number; carbs: number; fats: number; meal_type?: MealType | null }) {
+    if (m.items && m.items.length) {
+      setItems(m.items.map((i) => ({ ...i })));
+      setManual(false);
+    } else {
+      setItems([]);
+      setManual(true);
+      setDescription(m.description || m.name || "");
+      setProtein(String(m.protein));
+      setCarbs(String(m.carbs));
+      setFats(String(m.fats));
+    }
+    setFormError(null);
+  }
+
+  const results = useMemo(() => searchFoods(foods, query), [foods, query]);
+
+  const totals = manual
+    ? (() => {
+        const p = parseInt(protein || "0", 10) || 0;
+        const c = parseInt(carbs || "0", 10) || 0;
+        const f = parseInt(fats || "0", 10) || 0;
+        return { protein: p, carbs: c, fats: f, calories: p * 4 + c * 4 + f * 9 };
+      })()
+    : sumItems(items);
+
+  const addFood = (foodId: string) => {
+    const food = byId[foodId];
+    if (!food) return;
+    haptics.light();
+    setItems((prev) => {
+      const existing = prev.find((i) => i.food_id === foodId);
+      if (existing) return prev.map((i) => (i.food_id === foodId ? withQuantity(i, i.quantity + 1, food) : i));
+      return [...prev, itemFromFood(food, 1)];
+    });
+    setQuery("");
+    setFormError(null);
+  };
+
+  const changeQty = (index: number, direction: 1 | -1) => {
+    haptics.selection();
+    setItems((prev) => {
+      const item = prev[index];
+      const q = quantityStep(item, direction);
+      if (q <= 0) return prev.filter((_, i) => i !== index);
+      return prev.map((it, i) => (i === index ? withQuantity(it, q, it.food_id ? byId[it.food_id] : undefined) : it));
+    });
+  };
+
+  // One tap on a recent meal or favourite logs it straight away
+  const quickLog = async (kind: "recent" | "favorite", id: number, label: string) => {
+    if (loading) return;
+    setLoading(true);
+    setFormError(null);
+    haptics.medium();
+    try {
+      const body = { meal_type: mealType, eaten_at: eatenAtFor(when, mealType) };
+      const res = kind === "recent" ? await apiService.repeatMeal(id, body) : await apiService.logFavorite(id, body);
+      const msg = await applyMealSaved(res);
+      haptics.success();
+      showDone(`${label} logged`, msg);
+    } catch (error) {
+      showError(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const removeFavorite = (fav: FavoriteMeal) => {
+    confirmModal.showModal({
+      title: "Remove favourite?",
+      message: `"${fav.name}" will be removed from your favourites. Meals you already logged stay.`,
+      confirmText: "Remove",
+      type: "destructive",
+      onConfirm: async () => {
+        try {
+          await apiService.deleteFavorite(fav.id);
+          setFavorites((f) => f.filter((x) => x.id !== fav.id));
+        } catch {
+          setFormError("Couldn't remove that favourite. Try again.");
+        }
+      },
+    });
+  };
+
+  const showDone = (title: string, message: string) => {
+    successModal.showModal({
+      title,
+      message,
+      confirmText: "Done",
+      cancelText: "",
+      type: "default",
+      onConfirm: () => (router.canGoBack() ? router.back() : router.replace("/(tabs)")),
+    });
+  };
+
+  const showError = (error: unknown) => {
+    haptics.error();
+    const code = apiErrorCode(error);
+    const msg = error instanceof Error ? error.message : "";
+    setFormError(
+      code === "empty_meal"
+        ? "This meal has no calories. Add a food or enter some macros."
+        : code === "eaten_at_too_old"
+          ? "You can only log meals for today or yesterday."
+          : /network|fetch/i.test(msg)
+            ? "Couldn't reach the server. Check your connection and try again."
+            : "Couldn't save this meal. Please try again."
+    );
+  };
 
   const handleSubmit = async () => {
     setFormError(null);
-    // Validate inputs
-    const miss = { protein: !protein, carbs: !carbs, fats: !fats };
-    setMissing(miss);
-    if (miss.protein || miss.carbs || miss.fats) {
-      setFormError("Fill in protein, carbs and fats. Use 0 if a meal has none.");
-      haptics.error();
-      return;
+    let payload: Parameters<typeof apiService.logMeal>[0];
+
+    if (manual) {
+      const miss = { protein: !protein, carbs: !carbs, fats: !fats };
+      setMissing(miss);
+      if (miss.protein || miss.carbs || miss.fats) {
+        setFormError("Fill in protein, carbs and fats. Use 0 if a meal has none.");
+        haptics.error();
+        return;
+      }
+      const p = parseInt(protein, 10);
+      const c = parseInt(carbs, 10);
+      const f = parseInt(fats, 10);
+      if ([p, c, f].some((n) => isNaN(n) || n < 0 || n > 1000)) {
+        setFormError("Those numbers look off (0 to 1000 g each). Check them and try again.");
+        haptics.error();
+        return;
+      }
+      payload = { protein: p, carbs: c, fats: f, description: description.trim() || null, source: "manual" };
+      if (isEdit) payload.items = [];
+    } else {
+      if (!items.length) {
+        setFormError("Search and add what you ate, or tap a recent meal.");
+        haptics.error();
+        return;
+      }
+      payload = { items: itemsPayload(items), source: params.draft ? "ai" : "food" };
     }
-
-    const proteinNum = parseInt(protein);
-    const carbsNum = parseInt(carbs);
-    const fatsNum = parseInt(fats);
-
-    if (isNaN(proteinNum) || isNaN(carbsNum) || isNaN(fatsNum) || proteinNum < 0 || carbsNum < 0 || fatsNum < 0) {
-      setFormError("Enter whole numbers for each macro.");
-      haptics.error();
-      return;
-    }
-
-    if (proteinNum > 1000 || carbsNum > 1000 || fatsNum > 1000) {
-      setFormError("Those numbers look too high (max 1000 g each). Check them and try again.");
+    if (totals.calories <= 0) {
+      setFormError("This meal has no calories. Add a food or enter some macros.");
       haptics.error();
       return;
     }
 
     setLoading(true);
     haptics.medium();
-
-    // Save state snapshot before optimistic update
-    saveStateSnapshot();
-
     try {
-      if (!token) {
-        throw new Error("No authentication token found");
-      }
-
-      
-      const payload = {
-        description: description.trim() || null,
-        protein: proteinNum,
-        carbs: carbsNum,
-        fats: fatsNum,
-      };
-
+      if (!token) throw new Error("No authentication token found");
       apiService.setToken(token);
-      const response = await fetch(`${API_BASE_URL}/meals`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
 
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("API Error Response:", errorText);
-        
-        // Try to parse error as JSON
-        try {
-          const errorJson = JSON.parse(errorText);
-          throw new Error(errorJson.detail || `Server error: ${response.status}`);
-        } catch {
-          throw new Error(`Failed to log meal: ${response.status} - ${errorText}`);
-        }
+      if (isEdit && editingMeal) {
+        const { source, ...changes } = payload;
+        const res = await apiService.editMeal(editingMeal.id, {
+          ...changes,
+          meal_type: mealType,
+          ...(when === "yesterday" ? { eaten_at: eatenAtFor(when, mealType) } : {}),
+        });
+        useMeals.getState().updateMeal(res.meal);
+        await useMeals.getState().refreshToday();
+        if (res.xp_change !== 0) useGamification.getState().fetchGamificationData().catch(() => {});
+        haptics.success();
+        showDone(
+          "Meal updated",
+          res.xp_change > 0 ? `+${res.xp_change} XP for hitting a goal.` : res.xp_change < 0 ? `${res.xp_change} XP, since the day's goal no longer counts.` : "Your totals are updated."
+        );
+        return;
       }
 
-      const responseData = await response.json();
-      
-      // CRITICAL FIX: Backend returns {meal: {...}, gamification: {...}}
-      // Extract the meal data from the nested structure
-      const mealData = responseData.meal || responseData;
-      const gamificationData = responseData.gamification;
-      
-      if (!mealData || !mealData.id) {
-        throw new Error("Invalid response from server - missing meal data");
+      const res = await apiService.logMeal({ ...payload, meal_type: mealType, eaten_at: eatenAtFor(when, mealType) });
+      if (saveFavorite) {
+        apiService.addFavorite({ meal_id: res.meal.id }).catch(() => {});
       }
-      
-      // Add meal to store immediately
-      addMeal({
-        id: mealData.id,
-        description: description.trim() || null,
-        protein: proteinNum,
-        carbs: carbsNum,
-        fats: fatsNum,
-        calories: mealData.calories,
-        created_at: mealData.created_at || new Date().toISOString(),
-      });
-      
-      // Wrap gamification processing in try-catch to ensure meal logging succeeds
-      // even if gamification fails (Requirement 15.2)
-      let gamificationSuccess = false;
-      let xpMessage = "Meal logged!";
-      
-      try {
-        // Parse and handle gamification response
-        if (gamificationData) {
-          const gamification = gamificationData;
-          
-          // Update useGamification store with server values
-          if (gamification.new_total_xp !== undefined) {
-            // Calculate new level from server XP
-            const newLevel = Math.max(1, Math.floor(Math.sqrt(gamification.new_total_xp / 100)));
-            const xpForNextLevel = Math.pow(newLevel + 1, 2) * 100;
-            const xpToNext = xpForNextLevel - gamification.new_total_xp;
-            
-            // Update store with server values
-            useGamification.setState({
-              totalXp: gamification.new_total_xp,
-              currentLevel: newLevel,
-              xpToNextLevel: xpToNext,
-              previousState: null, // Clear snapshot on success
-            });
-          }
-          
-          // Update streak if provided
-          if (gamification.current_streak !== undefined) {
-            updateStreak(gamification.current_streak);
-          }
-          
-          // Update streak freeze count if earned
-          if (gamification.streak_freeze_earned) {
-            useGamification.setState((state) => ({
-              streakFreezeCount: state.streakFreezeCount + 1,
-            }));
-          }
-          
-          // Unlock badges if any were unlocked
-          if (gamification.badges_unlocked && gamification.badges_unlocked.length > 0) {
-            gamification.badges_unlocked.forEach((badge: any) => {
-              unlockBadge({
-                id: badge.id,
-                name: badge.name,
-                description: badge.description,
-                tier: badge.tier,
-                icon: badge.icon,
-                unlocked: true,
-                unlocked_at: new Date().toISOString(),
-              });
-            });
-          }
-          
-          // Persist updated data
-          await persistData();
-          
-          // Trigger animations with error handling (Requirement 15.7)
-          // Priority order: Level-up (1) -> Badge (2) -> XP (3)
-          // Animations will play sequentially: level-up first, then badges, then XP
-          
-          try {
-            // 1. Trigger level-up animation if level increased (highest priority)
-            if (gamification.level_up) {
-              triggerLevelUpAnimation(
-                gamification.new_level,
-                gamification.streak_freeze_earned || false
-              );
-            }
-            
-            // 2. Trigger badge animations if badges were unlocked (medium priority)
-            if (gamification.badges_unlocked && gamification.badges_unlocked.length > 0) {
-              gamification.badges_unlocked.forEach((badge: any) => {
-                triggerBadgeAnimation(badge);
-              });
-            }
-            
-            // 3. Trigger XP animation if XP was awarded (lowest priority)
-            if (gamification.xp_awarded > 0) {
-              triggerXPAnimation(gamification.xp_awarded);
-            }
-          } catch (animationError) {
-            // Log animation errors but don't fail the flow (Requirement 15.7)
-            console.error("Animation error (non-critical):", animationError);
-          }
-          
-          // Set success message with XP info
-          xpMessage = gamification.xp_awarded > 0 
-            ? `+${gamification.xp_awarded} XP earned!` 
-            : "Meal logged!";
-          
-          gamificationSuccess = true;
-        }
-      } catch (gamificationError) {
-        // Log gamification processing error but don't fail meal logging (Requirement 15.2)
-        console.error("Gamification processing error:", gamificationError);
-        
-        // Rollback optimistic gamification updates (Requirement 16.8)
-        rollback();
-        
-        // Show generic error toast for gamification failure
-        setFormError("Your meal was saved, but XP didn't update. It will catch up next time you refresh.");
-      }
-      
-      // Show success message (meal logging succeeded regardless of gamification)
+      const msg = await applyMealSaved(res);
       haptics.success();
-      
-      // Only show XP success if gamification processing succeeded
-      if (gamificationSuccess) {
-        successModal.showModal({
-          title: 'Meal logged',
-          message: xpMessage === 'Meal logged!' ? 'Nice. Your totals are updated.' : `${xpMessage} Your totals are updated.`,
-          confirmText: 'Done',
-          cancelText: '',
-          type: 'default',
-          onConfirm: () => router.back(),
-        });
-      } else {
-        // Gamification failed, but meal was logged
-        successModal.showModal({
-          title: 'Meal logged',
-          message: 'Nice. Your totals are updated.',
-          confirmText: 'Done',
-          cancelText: '',
-          type: 'default',
-          onConfirm: () => router.back(),
-        });
-      }
+      showDone("Meal logged", msg);
     } catch (error) {
-      // Rollback optimistic update on failure
-      rollback();
-      
-      haptics.error();
       console.error("Meal logging error:", error);
-      console.error("Error stack:", error instanceof Error ? error.stack : "No stack trace");
-      
-      setFormError(
-        error instanceof Error && /network|fetch/i.test(error.message)
-          ? "Couldn't reach the server. Check your connection and try again."
-          : "Couldn't save this meal. Please try again."
-      );
+      showError(error);
     } finally {
       setLoading(false);
     }
   };
 
+  const yesterdaySame = recent?.yesterday?.[mealType];
+  const showQuick = !isEdit && !query && items.length === 0 && !manual;
+  const recentList = (recent?.recent || []).filter((m) => m.id !== yesterdaySame?.id).slice(0, 5);
+
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScreenHeader title="Enter macros" subtitle="Every meal logged earns XP" />
+        <ScreenHeader title={isEdit ? "Edit meal" : "Log a meal"} subtitle={isEdit ? "Changes keep the XP you earned" : "Search, tap, done"} />
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <Animated.View entering={FadeInDown.duration(320)}>
-            <TextField
-              label="What did you eat? (optional)"
-              value={description}
-              onChangeText={setDescription}
-              placeholder="e.g. Chicken rice bowl"
-              maxLength={500}
-              returnKeyType="next"
-            />
+          {/* Meal type and day */}
+          <Animated.View entering={FadeInDown.duration(280)}>
+            <View style={styles.chipRow}>
+              {MEAL_TYPES.map((t) => (
+                <Chip key={t} label={MEAL_TYPE_LABELS[t]} selected={mealType === t} onPress={() => setMealType(t)} testID={`meal-type-${t}`} />
+              ))}
+            </View>
+            <View style={[styles.chipRow, { marginTop: spacing.sm }]}>
+              <Chip label="Today" selected={when === "now"} onPress={() => setWhen("now")} testID="when-today" />
+              <Chip label="Yesterday" selected={when === "yesterday"} onPress={() => setWhen("yesterday")} testID="when-yesterday" />
+            </View>
+            {when === "yesterday" ? (
+              <Text style={styles.whenNote}>Logged for yesterday's {MEAL_TYPE_LABELS[mealType].toLowerCase()}. It counts towards yesterday's streak.</Text>
+            ) : null}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(60).duration(320)} style={styles.macroGrid}>
-            <MacroInput label="Protein" color={colors.protein} value={protein} onChange={(v) => { setProtein(v); setFormError(null); setMissing((m) => ({ ...m, protein: false })); }} error={missing.protein} onSubmit={() => carbsRef.current?.focus()} kcalPerGram={4} />
-            <MacroInput label="Carbs" color={colors.carbs} value={carbs} onChange={(v) => { setCarbs(v); setFormError(null); setMissing((m) => ({ ...m, carbs: false })); }} error={missing.carbs} inputRef={carbsRef} onSubmit={() => fatsRef.current?.focus()} kcalPerGram={4} />
-            <MacroInput label="Fats" color={colors.fats} value={fats} onChange={(v) => { setFats(v); setFormError(null); setMissing((m) => ({ ...m, fats: false })); }} error={missing.fats} inputRef={fatsRef} kcalPerGram={9} />
-          </Animated.View>
+          {!manual ? (
+            <>
+              {/* Search */}
+              <Animated.View entering={FadeInDown.delay(40).duration(280)} style={{ marginTop: spacing.lg }}>
+                <TextField
+                  label="What did you eat?"
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="roti, dal, paneer, eggs, whey…"
+                  icon={<SearchIcon size={18} color={colors.textTertiary} />}
+                  autoCorrect={false}
+                  autoCapitalize="none"
+                  returnKeyType="search"
+                  maxLength={60}
+                  testID="food-search"
+                />
+              </Animated.View>
 
-          <Animated.View entering={FadeInDown.delay(120).duration(320)} style={styles.totalCard} accessible accessibilityLabel={`Total ${kcal} calories`}>
-            <Text style={styles.totalLabel}>Total</Text>
-            <Text style={styles.totalValue}>
-              {kcal.toLocaleString("en-IN")}
-              <Text style={styles.totalUnit}> kcal</Text>
-            </Text>
-          </Animated.View>
-          <Text style={styles.note}>Calories are worked out from your macros (4 / 4 / 9 kcal per gram).</Text>
+              {query ? (
+                <Animated.View entering={FadeIn.duration(150)} style={styles.results}>
+                  {results.length === 0 ? (
+                    <Text style={styles.emptyResults}>
+                      {foods.length ? `No match for "${query}". Try another name, or enter macros below.` : "Loading the food list…"}
+                    </Text>
+                  ) : (
+                    results.map((f) => (
+                      <Pressable
+                        key={f.id}
+                        onPress={() => addFood(f.id)}
+                        style={({ pressed }) => [styles.resultRow, pressed && { backgroundColor: colors.surfaceRaised }]}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Add ${f.name}, 1 ${f.unit}, ${f.calories} calories`}
+                        testID={`food-${f.id}`}
+                      >
+                        <View style={{ flex: 1, minWidth: 0 }}>
+                          <Text style={styles.resultName} numberOfLines={1}>
+                            {f.name}
+                          </Text>
+                          <Text style={styles.resultMeta} numberOfLines={1}>
+                            1 {f.unit} · {f.calories} kcal · <Text style={{ color: colors.protein }}>P {f.protein}g</Text>
+                          </Text>
+                        </View>
+                        <View style={styles.addBtn}>
+                          <PlusIcon size={18} color={colors.onPrimary} strokeWidth={2.75} />
+                        </View>
+                      </Pressable>
+                    ))
+                  )}
+                </Animated.View>
+              ) : null}
+
+              {/* Basket */}
+              {items.length > 0 ? (
+                <Animated.View entering={FadeInDown.duration(220)} layout={LinearTransition.duration(200)} style={styles.basket}>
+                  <Text style={styles.sectionLabel}>In this meal</Text>
+                  {items.map((it, i) => (
+                    <MealItemRow key={`${it.food_id || it.name}-${i}`} item={it} onMinus={() => changeQty(i, -1)} onPlus={() => changeQty(i, 1)} testID={`item-${i}`} />
+                  ))}
+                </Animated.View>
+              ) : null}
+
+              {/* One-tap: yesterday's same meal, recent, favourites */}
+              {showQuick ? (
+                <Animated.View entering={FadeInDown.delay(80).duration(280)} style={{ marginTop: spacing.xl, gap: spacing.sm }}>
+                  {yesterdaySame ? (
+                    <>
+                      <Text style={styles.sectionLabel}>Same as yesterday</Text>
+                      <QuickMeal
+                        title={yesterdaySame.description || MEAL_TYPE_LABELS[mealType]}
+                        subtitle={`Yesterday's ${MEAL_TYPE_LABELS[mealType].toLowerCase()} · ${mealSubtitle(yesterdaySame)}`}
+                        icon={<ClockIcon size={18} color={colors.primary} />}
+                        onPress={() => quickLog("recent", yesterdaySame.id, MEAL_TYPE_LABELS[mealType])}
+                        testID="quick-yesterday"
+                      />
+                    </>
+                  ) : null}
+                  {favorites.length ? (
+                    <>
+                      <Text style={[styles.sectionLabel, { marginTop: spacing.sm }]}>Favourites</Text>
+                      {favorites.slice(0, 6).map((f) => (
+                        <QuickMeal
+                          key={`fav-${f.id}`}
+                          title={f.name}
+                          subtitle={mealSubtitle(f)}
+                          icon={<StarIcon size={18} color={colors.level} filled />}
+                          onPress={() => quickLog("favorite", f.id, f.name)}
+                          onLongPress={() => removeFavorite(f)}
+                          testID={`quick-fav-${f.id}`}
+                        />
+                      ))}
+                    </>
+                  ) : null}
+                  {recentList.length ? (
+                    <>
+                      <Text style={[styles.sectionLabel, { marginTop: spacing.sm }]}>Recent</Text>
+                      {recentList.map((m) => (
+                        <QuickMeal
+                          key={`recent-${m.id}`}
+                          title={m.description || "Meal"}
+                          subtitle={`${mealSubtitle(m)}${m.times_logged > 1 ? ` · logged ${m.times_logged}×` : ""}`}
+                          onPress={() => quickLog("recent", m.id, m.description || "Meal")}
+                          testID={`quick-recent-${m.id}`}
+                        />
+                      ))}
+                      <Text style={styles.hint}>Tap a meal to log it again{favorites.length ? ". Long press a favourite to remove it." : "."}</Text>
+                    </>
+                  ) : null}
+                </Animated.View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Animated.View entering={FadeInDown.duration(280)} style={{ marginTop: spacing.lg }}>
+                <TextField
+                  label="What did you eat? (optional)"
+                  value={description}
+                  onChangeText={setDescription}
+                  placeholder="e.g. Chicken rice bowl"
+                  maxLength={500}
+                  returnKeyType="next"
+                />
+              </Animated.View>
+              <Animated.View entering={FadeInDown.delay(60).duration(280)} style={styles.macroGrid}>
+                <MacroInput label="Protein" color={colors.protein} value={protein} onChange={(v) => { setProtein(v); setFormError(null); setMissing((m) => ({ ...m, protein: false })); }} error={missing.protein} onSubmit={() => carbsRef.current?.focus()} kcalPerGram={4} />
+                <MacroInput label="Carbs" color={colors.carbs} value={carbs} onChange={(v) => { setCarbs(v); setFormError(null); setMissing((m) => ({ ...m, carbs: false })); }} error={missing.carbs} inputRef={carbsRef} onSubmit={() => fatsRef.current?.focus()} kcalPerGram={4} />
+                <MacroInput label="Fats" color={colors.fats} value={fats} onChange={(v) => { setFats(v); setFormError(null); setMissing((m) => ({ ...m, fats: false })); }} error={missing.fats} inputRef={fatsRef} kcalPerGram={9} />
+              </Animated.View>
+            </>
+          )}
+
+          {/* Switch between food search and typed macros */}
+          <Pressable
+            onPress={() => {
+              haptics.selection();
+              if (!manual && items.length) {
+                const t = sumItems(items);
+                setProtein(String(t.protein));
+                setCarbs(String(t.carbs));
+                setFats(String(t.fats));
+              }
+              setManual((m) => !m);
+              setFormError(null);
+            }}
+            accessibilityRole="button"
+            style={styles.switchLink}
+            hitSlop={8}
+            testID="toggle-manual"
+          >
+            {manual ? <SearchIcon size={16} color={colors.primary} /> : <EditIcon size={16} color={colors.primary} />}
+            <Text style={styles.switchText}>{manual ? "Search foods instead" : "Know the numbers? Enter macros"}</Text>
+          </Pressable>
+
+          {(manual || items.length > 0) ? (
+            <Animated.View entering={FadeInDown.duration(220)} style={styles.totalCard} accessible accessibilityLabel={`Total ${totals.calories} calories, ${totals.protein} grams protein`}>
+              <View>
+                <Text style={styles.totalLabel}>Total</Text>
+                <Text style={styles.totalMacros}>
+                  <Text style={{ color: colors.protein }}>P {totals.protein}</Text>
+                  {"  "}
+                  <Text style={{ color: colors.carbs }}>C {totals.carbs}</Text>
+                  {"  "}
+                  <Text style={{ color: colors.fats }}>F {totals.fats}</Text>
+                </Text>
+              </View>
+              <Text style={styles.totalValue}>
+                {totals.calories.toLocaleString("en-IN")}
+                <Text style={styles.totalUnit}> kcal</Text>
+              </Text>
+            </Animated.View>
+          ) : null}
+
+          {!isEdit && (manual || items.length > 0) ? (
+            <Pressable
+              onPress={() => {
+                haptics.selection();
+                setSaveFavorite((v) => !v);
+              }}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: saveFavorite }}
+              style={styles.favRow}
+              testID="save-favorite"
+            >
+              <StarIcon size={20} color={saveFavorite ? colors.level : colors.textTertiary} filled={saveFavorite} />
+              <Text style={styles.favText}>Save to favourites for one-tap logging</Text>
+            </Pressable>
+          ) : null}
 
           {formError ? <InlineBanner message={formError} style={{ marginTop: spacing.lg }} /> : null}
         </ScrollView>
 
         <StickyFooter>
           <Button
-            title="Log meal"
+            title={isEdit ? "Save changes" : when === "yesterday" ? "Log for yesterday" : "Log meal"}
             loadingTitle="Saving"
             onPress={handleSubmit}
             loading={loading}
+            disabled={!manual && items.length === 0}
             icon={<CheckIcon size={18} color={colors.onPrimary} strokeWidth={2.75} />}
             testID="log-meal-submit"
           />
@@ -385,6 +638,16 @@ export default function LogMeal() {
         onConfirm={successModal.handleConfirm}
         onCancel={successModal.handleConfirm}
       />
+      <CustomModal
+        visible={confirmModal.visible}
+        title={confirmModal.config.title}
+        message={confirmModal.config.message}
+        confirmText={confirmModal.config.confirmText}
+        cancelText={confirmModal.config.cancelText}
+        type={confirmModal.config.type}
+        onConfirm={confirmModal.handleConfirm}
+        onCancel={confirmModal.handleCancel}
+      />
     </SafeAreaView>
   );
 }
@@ -392,6 +655,50 @@ export default function LogMeal() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scroll: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
+  chipRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, alignItems: "center" },
+  whenNote: { ...type.footnote, color: colors.warning, marginTop: spacing.sm },
+  results: {
+    marginTop: spacing.sm,
+    borderRadius: borderRadius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: "hidden",
+  },
+  resultRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 60, borderBottomWidth: 1, borderBottomColor: colors.divider },
+  resultName: { ...type.headline, color: colors.textPrimary },
+  resultMeta: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
+  addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  emptyResults: { ...type.subhead, color: colors.textSecondary, padding: spacing.lg },
+  basket: {
+    marginTop: spacing.lg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  sectionLabel: { ...type.overline, color: colors.textTertiary, textTransform: "uppercase", marginTop: spacing.xs },
+  quick: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    minHeight: 60,
+    paddingHorizontal: spacing.lg,
+    borderRadius: borderRadius.lg,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
+  quickTitle: { ...type.headline, color: colors.textPrimary },
+  quickSub: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
+  hint: { ...type.caption, color: colors.textTertiary, marginTop: spacing.xs },
+  switchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.lg, minHeight: 32 },
+  switchText: { ...type.subhead, fontFamily: fonts.semibold, color: colors.primary },
+  favRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, minHeight: 40 },
+  favText: { ...type.subhead, color: colors.textSecondary },
   macroGrid: { flexDirection: "row", gap: spacing.sm + 2, marginTop: spacing.xl },
   macroBox: {
     flex: 1,
@@ -416,13 +723,13 @@ const styles = StyleSheet.create({
     minWidth: 0,
     fontVariant: ["tabular-nums"],
     // @ts-ignore web only
-    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}),
   },
   macroUnit: { ...type.callout, color: colors.textTertiary },
   macroKcal: { ...type.caption, color: colors.textTertiary, marginTop: 2 },
   totalCard: {
     flexDirection: "row",
-    alignItems: "baseline",
+    alignItems: "center",
     justifyContent: "space-between",
     marginTop: spacing.lg,
     padding: spacing.lg,
@@ -432,7 +739,7 @@ const styles = StyleSheet.create({
     borderColor: colors.primaryLine,
   },
   totalLabel: { ...type.overline, color: colors.primary, textTransform: "uppercase" },
+  totalMacros: { ...type.footnote, color: colors.textSecondary, marginTop: 4 },
   totalValue: { ...type.display, color: colors.textPrimary },
   totalUnit: { ...type.callout, color: colors.textSecondary },
-  note: { ...type.footnote, color: colors.textTertiary, marginTop: spacing.sm },
 });

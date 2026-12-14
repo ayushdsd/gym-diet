@@ -217,7 +217,7 @@ def test_today_uses_ist(client, db, gym):
     assert r.json()["date"] == today.isoformat()
 
 
-# 7. AI-logged meals earn XP
+# 7. AI-logged meals earn XP (the AI returns a draft; the app saves it with POST /meals)
 def test_ai_logged_meal_earns_xp(client, db, gym, monkeypatch):
     from app.api.routes import ai as ai_routes
     from app.schemas.ai import AIResult
@@ -225,10 +225,14 @@ def test_ai_logged_meal_earns_xp(client, db, gym, monkeypatch):
     user = make_user(db, gym)
     monkeypatch.setattr(
         ai_routes, "call_openai_with_context",
-        lambda msg, u, d: (AIResult(intent="log_meal", protein=30, carbs=50, fats=10, reply="Logged!"), None),
+        lambda msg, u, d: (AIResult(intent="log_meal", protein=30, carbs=50, fats=10, reply="Got it"), None),
     )
     r = client.post("/ai/message", json={"message": "2 rotis and dal"}, headers=auth(user))
     assert r.status_code == 200, r.text
+    draft = r.json()["draft"]
+    assert db.query(MealLog).count() == 0  # not saved until confirmed
+    r = client.post("/meals", json={"items": draft["items"], "source": "ai"}, headers=auth(user))
+    assert r.status_code == 201, r.text
     body = r.json()
     assert body["meal"]["protein"] == 30
     assert body["gamification"]["xp_awarded"] >= 10
@@ -278,7 +282,7 @@ def test_streak_freeze_covers_missed_day(client, db, gym):
     db.commit()
     r = client.get("/gamification/profile", headers=auth(user)).json()
     assert r["current_streak"] == 5
-    assert r["streak_freeze_count"] == 0
+    assert r["streak_freeze_count"] == 1  # had 1, got the free weekly one, used 1
 
 
 def test_streak_kept_when_active_yesterday(client, db, gym):

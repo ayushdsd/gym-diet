@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { haptics } from "../utils/haptics";
 import { colors, spacing, borderRadius, type, gutter } from "../constants/theme";
-import { SparklesIcon, EditIcon, ChevronRightIcon } from "./icons/icons";
+import { SparklesIcon, SearchIcon, ChevronRightIcon } from "./icons/icons";
 import { ScaleTouchable } from "./ScaleTouchable";
 
 interface MealLogBottomSheetProps {
@@ -26,7 +26,7 @@ export function MealLogBottomSheet({ visible, onClose }: MealLogBottomSheetProps
   const handleManualLogging = () => {
     haptics.light();
     onClose();
-    router.push("/(tabs)/log-meal");
+    router.push({ pathname: "/(tabs)/log-meal", params: { mealId: "", draft: "", manual: "" } });
   };
 
   if (!visible) return null;
@@ -47,22 +47,22 @@ export function MealLogBottomSheet({ visible, onClose }: MealLogBottomSheetProps
         <Text style={styles.title} accessibilityRole="header">
           Log a meal
         </Text>
-        <Text style={styles.subtitle}>Every meal you log earns XP.</Text>
+        <Text style={styles.subtitle}>Every meal you log earns XP. Forgot one? You can log it for yesterday.</Text>
 
         <Option
-          onPress={handleAILogging}
-          icon={<SparklesIcon size={22} color={colors.onPrimary} filled />}
+          onPress={handleManualLogging}
+          icon={<SearchIcon size={22} color={colors.onPrimary} strokeWidth={2.5} />}
           iconBg={colors.primary}
-          title="Describe it to AI"
-          description='Type "2 rotis, dal and paneer" and get the macros.'
+          title="Search foods"
+          description="Roti, dal, paneer, eggs… or repeat a recent meal in one tap."
           highlight
         />
         <Option
-          onPress={handleManualLogging}
-          icon={<EditIcon size={22} color={colors.textPrimary} />}
+          onPress={handleAILogging}
+          icon={<SparklesIcon size={22} color={colors.textPrimary} filled />}
           iconBg={colors.surfaceHigh}
-          title="Enter macros"
-          description="Know the numbers? Add protein, carbs and fats."
+          title="Just type it"
+          description='Write it like you say it: "2 roti, dal, thoda chawal".'
         />
       </Animated.View>
     </Modal>

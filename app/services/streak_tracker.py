@@ -58,7 +58,8 @@ class StreakBreakResult:
 def mark_day_active(
     db: Session,
     user: User,
-    timestamp: datetime = None
+    timestamp: datetime = None,
+    day: date | None = None,
 ) -> StreakUpdateResult:
     """
     Mark a day as active and update the user's streak.
@@ -80,6 +81,11 @@ def mark_day_active(
         
     References: Requirements 3.1, 3.2, 3.3, 3.7, 15.5
     """
+    if day is not None:
+        timezone_str = get_user_timezone(user)
+        if day != get_user_date(datetime.utcnow(), timezone_str):
+            return mark_past_day_active(db, user, day)
+
     # ALWAYS use server time, ignore client-provided timestamp (Requirement 15.5)
     server_timestamp = datetime.utcnow()
     
@@ -297,6 +303,7 @@ def reconcile_streak(db: Session, user: User) -> int:
 
     Returns the current streak. Flushes but doesn't commit.
     """
+    grant_weekly_freeze(db, user)
     if not user.current_streak:
         return user.current_streak or 0
 
@@ -331,3 +338,86 @@ def reconcile_streak(db: Session, user: User) -> int:
         user.current_streak = 0
     db.flush()
     return user.current_streak
+
+
+# ---------------------------------------------------------------------------
+# Forgiving streaks: logging a missed day late, and a free freeze every week
+# ---------------------------------------------------------------------------
+
+FREE_FREEZE_CAP = 2  # weekly free freezes stop piling up past this many
+
+
+def _is_covered(entry: StreakHistory | None) -> bool:
+    return bool(entry and (entry.is_active or entry.freeze_used))
+
+
+def recompute_streak(db: Session, user: User, today: date | None = None) -> int:
+    """
+    Recount the current streak from history: consecutive covered days ending
+    today (or yesterday, if today has nothing logged yet). Flushes.
+    """
+    if today is None:
+        today = get_user_date(datetime.utcnow(), get_user_timezone(user))
+    db.flush()
+    rows = (
+        db.query(StreakHistory)
+        .filter(StreakHistory.user_id == user.id, StreakHistory.date <= today)
+        .order_by(StreakHistory.date.desc())
+        .limit(400)
+        .all()
+    )
+    by_date = {r.date: r for r in rows}
+    day = today if _is_covered(by_date.get(today)) else today - timedelta(days=1)
+    streak = 0
+    while _is_covered(by_date.get(day)):
+        # A frozen day keeps the streak alive but doesn't add to it
+        if by_date[day].is_active:
+            streak += 1
+        day -= timedelta(days=1)
+    user.current_streak = streak
+    if streak > (user.highest_streak or 0):
+        user.highest_streak = streak
+    db.flush()
+    return streak
+
+
+def mark_past_day_active(db: Session, user: User, day: date) -> StreakUpdateResult:
+    """
+    A meal was logged for an earlier day (e.g. last night's dinner, logged
+    this morning). Mark that day active, give back a freeze if one was spent
+    on it, and recount the streak so the gap is repaired.
+    """
+    entry = db.query(StreakHistory).filter(StreakHistory.user_id == user.id, StreakHistory.date == day).first()
+    if entry and entry.is_active:
+        return StreakUpdateResult(user.current_streak, user.highest_streak, streak_incremented=False)
+    old = user.current_streak or 0
+    if entry:
+        if entry.freeze_used:
+            entry.freeze_used = False
+            user.streak_freeze_count = (user.streak_freeze_count or 0) + 1
+        entry.is_active = True
+    else:
+        db.add(StreakHistory(user_id=user.id, date=day, is_active=True, freeze_used=False))
+    new = recompute_streak(db, user)
+    return StreakUpdateResult(new, user.highest_streak, streak_incremented=new > old)
+
+
+def iso_week(day: date) -> str:
+    y, w, _ = day.isocalendar()
+    return f"{y}-W{w:02d}"
+
+
+def grant_weekly_freeze(db: Session, user: User, today: date | None = None) -> bool:
+    """Give one free streak freeze per calendar week (up to FREE_FREEZE_CAP held)."""
+    if today is None:
+        today = get_user_date(datetime.utcnow(), get_user_timezone(user))
+    week = iso_week(today)
+    if user.free_freeze_week == week:
+        return False
+    user.free_freeze_week = week
+    if (user.streak_freeze_count or 0) >= FREE_FREEZE_CAP:
+        db.flush()
+        return False
+    user.streak_freeze_count = (user.streak_freeze_count or 0) + 1
+    db.flush()
+    return True
