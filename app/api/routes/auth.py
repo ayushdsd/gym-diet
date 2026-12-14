@@ -1,48 +1,68 @@
+import logging
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-from sqlalchemy import exc as sa_exc
+
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import exc as sa_exc, func
+from sqlalchemy.orm import Session
 
 from app.api.deps import get_db
-from app.core.security import get_password_hash, verify_password, create_access_token
-from app.models.models import User, Gym
-from app.schemas.user import UserCreate, UserOut, Token
 from app.core.config import settings
+from app.core.rate_limit import limiter
+from app.core.security import create_access_token, get_password_hash, verify_password
+from app.models.models import Gym, User
+from app.schemas.user import Token, UserCreate, UserOut
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
+
+
+def _client_ip(request: Request) -> str:
+    # Render (and Railway) put the real client IP first in X-Forwarded-For
+    fwd = request.headers.get("x-forwarded-for")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
 
 
 @router.post("/register", response_model=UserOut)
-def register(payload: UserCreate, db: Session = Depends(get_db)):
+def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
+    limiter.check(f"register:{_client_ip(request)}", settings.LOGIN_RATE_LIMIT_PER_MINUTE, 60)
     gym = db.get(Gym, payload.gym_id)
     if not gym:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="gym_not_found")
-    existing = db.query(User).filter(User.email == payload.email).first()
+    email = payload.email.lower()
+    existing = db.query(User).filter(func.lower(User.email) == email).first()
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="email_exists")
-    hashed = get_password_hash(payload.password)
-    user = User(email=payload.email, hashed_password=hashed, gym_id=payload.gym_id, role=payload.role)
+    # Public sign-up always creates a member. Admins are promoted by scripts/promote_admin.py.
+    user = User(email=email, hashed_password=get_password_hash(payload.password), gym_id=payload.gym_id, role="member")
     db.add(user)
     try:
         db.commit()
     except sa_exc.IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="integrity_error")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="email_exists")
     db.refresh(user)
     return user
 
 
 @router.post("/login", response_model=Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == form_data.username).first()
+def login(request: Request, form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+    email = (form_data.username or "").strip().lower()
+    limiter.check(f"login-ip:{_client_ip(request)}", settings.LOGIN_RATE_LIMIT_PER_MINUTE * 3, 60, "too_many_attempts")
+    limiter.check(f"login-email:{email}", settings.LOGIN_RATE_LIMIT_PER_MINUTE, 60, "too_many_attempts")
+    user = db.query(User).filter(func.lower(User.email) == email).first()
     if not user or not verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
-    token_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    token = create_access_token({"sub": str(user.id), "gym_id": user.gym_id, "role": user.role}, token_expires)
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_credentials")
+    token = create_access_token(
+        {"sub": str(user.id), "gym_id": user.gym_id, "role": user.role},
+        timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
+    )
     return {
         "access_token": token,
         "token_type": "bearer",
         "user_id": user.id,
-        "onboarding_completed": bool(user.onboarding_completed)
+        "gym_id": user.gym_id,
+        "onboarding_completed": bool(user.onboarding_completed),
     }

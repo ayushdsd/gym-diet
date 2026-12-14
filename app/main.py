@@ -1,26 +1,51 @@
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from app.middleware.tenant import GymIsolationMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes.ai import router as ai_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.gamification import router as gamification_router
 from app.api.routes.gyms import router as gyms_router
 from app.api.routes.health import router as health_router
 from app.api.routes.meals import router as meals_router
-from app.api.routes.ai import router as ai_router
 from app.api.routes.user import router as user_router
-from app.api.routes.gamification import router as gamification_router
+from app.core.config import settings
+from app.middleware.tenant import GymIsolationMiddleware
 
-app = FastAPI(title="Multi-Gym AI Nutrition SaaS API", version="0.1.0")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger("app")
 
-# CORS middleware - allow requests from all origins (mobile app + web)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],  # Allow all origins for mobile app
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+app = FastAPI(
+    title="Multi-Gym AI Nutrition SaaS API",
+    version="1.0.0",
+    # Hide interactive docs in production
+    docs_url=None if settings.IS_PRODUCTION else "/docs",
+    redoc_url=None,
+    openapi_url=None if settings.IS_PRODUCTION else "/openapi.json",
 )
 
+# The mobile app doesn't use CORS. Only browser origins listed in CORS_ORIGINS are allowed.
+# Auth uses a bearer header, not cookies, so credentials are never needed.
+if settings.CORS_ORIGINS:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.CORS_ORIGINS,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
+
 app.add_middleware(GymIsolationMiddleware)
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    # Log the details, never send them to the client
+    logger.exception("Unhandled error on %s %s", request.method, request.url.path)
+    return JSONResponse(status_code=500, content={"detail": "internal_error"})
+
 
 app.include_router(health_router, prefix="/health", tags=["health"])
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
@@ -29,4 +54,3 @@ app.include_router(meals_router, prefix="/meals", tags=["meals"])
 app.include_router(ai_router, prefix="/ai", tags=["ai"])
 app.include_router(user_router, prefix="/user", tags=["user"])
 app.include_router(gamification_router, prefix="/gamification", tags=["gamification"])
-

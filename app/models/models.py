@@ -25,7 +25,7 @@ class User(Base):
     gym_id: Mapped[int] = mapped_column(ForeignKey("gym.id", ondelete="CASCADE"), nullable=False, index=True)
     
     # Onboarding fields
-    onboarding_completed: Mapped[bool] = mapped_column(Integer, nullable=False, default=0)  # SQLite uses 0/1 for boolean
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     gender: Mapped[str | None] = mapped_column(String(10), nullable=True)
     age: Mapped[int | None] = mapped_column(Integer, nullable=True)
     height: Mapped[int | None] = mapped_column(Integer, nullable=True)  # in cm
@@ -68,6 +68,12 @@ class XPLog(Base):
     source: Mapped[str] = mapped_column(String(50), nullable=False, default='meal_log', index=True)
     reference_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False, index=True)
+
+    # Mirrors migration 20260304_000004 so tests see the same constraint as Postgres.
+    __table_args__ = (
+        UniqueConstraint("user_id", "gym_id", "reason", name="uq_xplog_user_gym_reason"),
+    )
+
     user: Mapped[User] = relationship(back_populates="xp_logs")
 
 

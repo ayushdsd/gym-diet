@@ -1,3 +1,4 @@
+from app.core.config import settings
 """
 Unit tests for timezone utilities.
 
@@ -31,24 +32,24 @@ class TestGetUserTimezone:
         
         assert result == "America/New_York"
     
-    def test_returns_utc_for_unknown_location(self):
-        """Should return UTC for unknown gym location."""
+    def test_returns_default_for_unknown_location(self):
+        """Should return the configured default timezone for unknown gym location."""
         user = Mock()
         user.gym = Mock()
         user.gym.location = "Unknown City"
         
         result = get_user_timezone(user)
         
-        assert result == "UTC"
+        assert result == settings.DEFAULT_TIMEZONE
     
-    def test_returns_utc_when_no_gym(self):
-        """Should return UTC when user has no gym."""
+    def test_returns_default_when_no_gym(self):
+        """Should return the configured default timezone when user has no gym."""
         user = Mock()
         user.gym = None
         
         result = get_user_timezone(user)
         
-        assert result == "UTC"
+        assert result == settings.DEFAULT_TIMEZONE
     
     def test_all_mapped_locations_are_valid_timezones(self):
         """All timezone strings in the mapping should be valid IANA identifiers."""
@@ -56,16 +57,20 @@ class TestGetUserTimezone:
             # This will raise an exception if timezone is invalid
             ZoneInfo(tz_str)
     
-    def test_handles_case_sensitive_location(self):
-        """Should handle exact case matching for location names."""
+    def test_location_match_is_case_insensitive(self):
+        """Location matching ignores case and whitespace."""
         user = Mock()
         user.gym = Mock()
-        user.gym.location = "new york"  # lowercase
-        
-        result = get_user_timezone(user)
-        
-        # Should return UTC since case doesn't match
-        assert result == "UTC"
+        user.gym.location = "  new york "
+
+        assert get_user_timezone(user) == "America/New_York"
+
+    def test_indian_cities_use_ist(self):
+        user = Mock()
+        user.gym = Mock()
+        for loc in ["Delhi", "New Delhi", "Gurugram", "Noida", "Saket, Delhi"]:
+            user.gym.location = loc
+            assert get_user_timezone(user) == "Asia/Kolkata"
 
 
 class TestConvertToUserTimezone:

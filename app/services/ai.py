@@ -59,41 +59,19 @@ def _invoke_chat(client: OpenAI, message: str, model: str, json_mode: bool) -> s
     return chat.choices[0].message.content or ""
 
 
-def call_openai_with_retries(message: str, max_retries: int = 2) -> Tuple[Optional[AIResult], Optional[str]]:
-    client = OpenAI(api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else OpenAI()
-    model = settings.OPENAI_MODEL
-    last_error: Optional[str] = None
-    for _ in range(max_retries + 1):
-        try:
-            content = _invoke_chat(client, message, model, json_mode=True)
-            result = parse_ai_result(content)
-            if result:
-                return result, None
-            content = _invoke_chat(client, message, model, json_mode=False)
-            result = parse_ai_result(content)
-            if result:
-                return result, None
-        except (RateLimitError, APIConnectionError, APIError) as e:
-            last_error = getattr(e, "message", str(e))
-            continue
-        except Exception as e:
-            last_error = str(e)
-            continue
-    return None, last_error
-
-
 def build_enhanced_system_prompt(user, db: Session) -> str:
     """Build personalized system prompt with user context"""
     from app.models.models import MealLog
-    
-    # Calculate level
-    level = max(1, int((user.total_xp or 0) ** 0.5 / 10))
-    
-    # Get today's progress
-    today = datetime.now(timezone.utc).date()
+    from app.services.level_system import calculate_level
+    from app.services.meal_logging import get_user_targets, local_day_bounds, local_today
+
+    level = calculate_level(user.total_xp or 0)
+    targets = get_user_targets(user)
+
+    # Today's progress in the user's local day
+    start, end = local_day_bounds(user, local_today(user))
     meals = db.query(MealLog)\
-        .filter(MealLog.user_id == user.id)\
-        .filter(func.date(MealLog.created_at) == today)\
+        .filter(MealLog.user_id == user.id, MealLog.created_at >= start, MealLog.created_at < end)\
         .all()
     
     if meals:
@@ -101,15 +79,15 @@ def build_enhanced_system_prompt(user, db: Session) -> str:
         total_carbs = sum(m.carbs for m in meals)
         total_fats = sum(m.fats for m in meals)
         
-        protein_pct = (total_protein / user.target_protein * 100) if user.target_protein else 0
-        carbs_pct = (total_carbs / user.target_carbs * 100) if user.target_carbs else 0
-        fats_pct = (total_fats / user.target_fats * 100) if user.target_fats else 0
-        
+        protein_pct = total_protein / targets["protein"] * 100
+        carbs_pct = total_carbs / targets["carbs"] * 100
+        fats_pct = total_fats / targets["fats"] * 100
+
         progress = f"""TODAY'S PROGRESS:
 - Meals logged: {len(meals)}
-- Protein: {total_protein}g / {user.target_protein}g ({protein_pct:.0f}%)
-- Carbs: {total_carbs}g / {user.target_carbs}g ({carbs_pct:.0f}%)
-- Fats: {total_fats}g / {user.target_fats}g ({fats_pct:.0f}%)"""
+- Protein: {total_protein}g / {targets["protein"]}g ({protein_pct:.0f}%)
+- Carbs: {total_carbs}g / {targets["carbs"]}g ({carbs_pct:.0f}%)
+- Fats: {total_fats}g / {targets["fats"]}g ({fats_pct:.0f}%)"""
     else:
         progress = "TODAY'S PROGRESS:\n- No meals logged yet"
     
@@ -117,7 +95,7 @@ def build_enhanced_system_prompt(user, db: Session) -> str:
 
 USER PROFILE:
 - Goal: {user.goal_type or 'Not set'}
-- Daily Targets: {user.target_protein}g protein, {user.target_carbs}g carbs, {user.target_fats}g fats
+- Daily Targets: {targets["protein"]}g protein, {targets["carbs"]}g carbs, {targets["fats"]}g fats
 - Level: {level}
 - Current Streak: {user.current_streak} days
 - Highest Streak: {user.highest_streak} days
@@ -157,7 +135,9 @@ def call_openai_with_context(
 ) -> Tuple[Optional[AIResult], Optional[str]]:
     """Call OpenAI with enhanced context (conversation history + user profile)"""
     
-    client = OpenAI(api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else OpenAI()
+    if not settings.OPENAI_API_KEY:
+        return None, "OPENAI_API_KEY is not set"
+    client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=30.0)
     model = settings.OPENAI_MODEL
     
     # Build enhanced system prompt

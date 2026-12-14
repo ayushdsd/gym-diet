@@ -1,16 +1,14 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class GymCreate(BaseModel):
-    name: str
-    location: str
+    name: str = Field(min_length=2, max_length=255)
+    location: str = Field(min_length=2, max_length=255)
 
 
 class GymOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     name: str
     location: str
-
-    class Config:
-        from_attributes = True
-

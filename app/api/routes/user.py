@@ -6,15 +6,18 @@ from app.api.deps import get_db, get_current_user
 from app.models.models import User
 from app.schemas.user import OnboardingData
 from app.services.gamification import progress_snapshot
+from app.services.meal_logging import get_user_targets as resolve_user_targets
+from app.services.nutrition import calculate_targets
+from app.services.streak_tracker import reconcile_streak
 
 router = APIRouter()
 
 
 @router.get("/progress")
 def get_progress(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    now = datetime.now(timezone.utc)
-    data = progress_snapshot(db, user, now)
-    return data
+    reconcile_streak(db, user)
+    db.commit()
+    return progress_snapshot(db, user, datetime.now(timezone.utc))
 
 
 @router.get("/targets")
@@ -23,23 +26,8 @@ def get_user_targets(db: Session = Depends(get_db), user: User = Depends(get_cur
     Get user's personalized macro targets.
     Returns default values if onboarding not completed.
     """
-    if user.onboarding_completed and user.target_calories:
-        return {
-            "calories": user.target_calories,
-            "protein": user.target_protein,
-            "carbs": user.target_carbs,
-            "fats": user.target_fats,
-            "has_custom_targets": True
-        }
-    else:
-        # Return default targets if onboarding not completed
-        return {
-            "calories": 2000,
-            "protein": 150,
-            "carbs": 250,
-            "fats": 60,
-            "has_custom_targets": False
-        }
+    targets = resolve_user_targets(user)
+    return {**targets, "has_custom_targets": bool(user.onboarding_completed and user.target_protein)}
 
 
 @router.post("/onboarding")
@@ -52,11 +40,13 @@ def complete_onboarding(payload: OnboardingData, db: Session = Depends(get_db), 
     user.height = payload.height
     user.weight = payload.weight
     user.goal_type = payload.goal_type
-    user.target_calories = payload.target_calories
-    user.target_protein = payload.target_protein
-    user.target_carbs = payload.target_carbs
-    user.target_fats = payload.target_fats
-    user.onboarding_completed = 1  # SQLite uses 0/1 for boolean
+    # Targets are calculated on the server; values sent by the client are ignored.
+    targets = calculate_targets(payload.gender, payload.age, payload.height, payload.weight, payload.goal_type)
+    user.target_calories = targets["calories"]
+    user.target_protein = targets["protein"]
+    user.target_carbs = targets["carbs"]
+    user.target_fats = targets["fats"]
+    user.onboarding_completed = True
     
     db.commit()
     db.refresh(user)

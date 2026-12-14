@@ -1,0 +1,27 @@
+# Render Blueprint: Render → New → Blueprint → pick this repo.
+# Free web service. The database lives on Neon (free, doesn't expire), so there is
+# no Render database here; paste the Neon connection string as DATABASE_URL.
+services:
+  - type: web
+    name: gym-diet-api          # gives https://gym-diet-api.onrender.com if the name is free
+    runtime: python
+    plan: free
+    region: singapore           # closest Render region to India; pick Neon's Singapore region too
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    # Free instances have no pre-deploy step, so migrations run at start (they're quick
+    # and skip when already applied).
+    startCommand: python scripts/check_env.py && alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: DATABASE_URL
+        sync: false             # Render asks you for it: paste the Neon connection string
+      - key: JWT_SECRET
+        generateValue: true     # Render makes a long random secret; never change it later
+      - key: OPENAI_API_KEY
+        sync: false             # optional; leave blank to run without the AI coach
+      - key: DEFAULT_TIMEZONE
+        value: Asia/Kolkata
