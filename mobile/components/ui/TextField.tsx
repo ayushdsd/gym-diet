@@ -74,18 +74,18 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
 
 const styles = StyleSheet.create({
   container: { gap: spacing.sm },
-  label: { ...type.footnote, color: colors.textSecondary },
+  label: { ...type.overline, color: colors.textPrimary, textTransform: 'uppercase' },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 56,
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.lg,
   },
-  fieldFocused: { borderColor: colors.primary, backgroundColor: colors.surfaceHigh },
+  fieldFocused: { borderColor: colors.primary, borderBottomWidth: 4 },
   fieldError: { borderColor: colors.error },
   icon: { marginRight: spacing.md },
   input: {

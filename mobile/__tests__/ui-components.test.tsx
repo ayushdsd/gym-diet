@@ -107,13 +107,29 @@ const contrast = (a: string, b: string) => {
 
 describe('theme contrast', () => {
   const surfaces = [colors.background, colors.surface, colors.surfaceRaised];
-  const texts = { textPrimary: colors.textPrimary, textSecondary: colors.textSecondary, textTertiary: colors.textTertiary, primary: colors.primary };
+  const texts = {
+    textPrimary: colors.textPrimary,
+    textSecondary: colors.textSecondary,
+    textTertiary: colors.textTertiary,
+    primaryText: colors.primaryText,
+    protein: colors.protein,
+    carbs: colors.carbs,
+    fats: colors.fats,
+    success: colors.success,
+    warning: colors.warning,
+    error: colors.error,
+  };
   for (const [name, fg] of Object.entries(texts)) {
     it(`${name} passes AA (4.5:1) on every surface`, () => {
       for (const bg of surfaces) expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
     });
   }
-  it('text on the saffron button passes AA', () => {
+  it('text on the orange button passes AA', () => {
     expect(contrast(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+  });
+  it('text on ink hero cards passes AA', () => {
+    for (const fg of [colors.onInk, colors.onInkMuted, colors.sun, colors.primary, colors.pink]) {
+      expect(contrast(fg, colors.ink)).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });

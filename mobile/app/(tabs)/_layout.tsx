@@ -1,6 +1,6 @@
 import { Tabs, useRouter } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, withSpring, useSharedValue } from "react-native-reanimated";
+import Animated, { useAnimatedStyle, withSpring, withTiming, useSharedValue } from "react-native-reanimated";
 import { useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MealLogBottomSheet } from "../../components/MealLogBottomSheet";
@@ -20,7 +20,7 @@ function TabBarIcon({ focused, Component }: { focused: boolean; Component: React
   const progress = useSharedValue(focused ? 1 : 0);
 
   useEffect(() => {
-    progress.value = withSpring(focused ? 1 : 0, { damping: 12, stiffness: 220, mass: 0.6 });
+    progress.value = withTiming(focused ? 1 : 0, { duration: 180 });
   }, [focused]);
 
   const pillStyle = useAnimatedStyle(() => ({
@@ -31,7 +31,9 @@ function TabBarIcon({ focused, Component }: { focused: boolean; Component: React
   return (
     <View style={styles.iconWrap}>
       <Animated.View style={[styles.iconPill, pillStyle]} />
-      <Component size={22} color={focused ? colors.primary : colors.inactive} strokeWidth={focused ? 2.25 : 1.9} />
+      <View style={{ zIndex: 1 }}>
+        <Component size={22} color={focused ? colors.ink : colors.inactive} strokeWidth={focused ? 2.4 : 1.9} />
+      </View>
     </View>
   );
 }
@@ -61,7 +63,7 @@ export default function TabsLayout() {
   const fabRotation = useSharedValue(0);
 
   useEffect(() => {
-    fabRotation.value = withSpring(showMealSheet ? 1 : 0, { damping: 14, stiffness: 180 });
+    fabRotation.value = withSpring(showMealSheet ? 1 : 0, { damping: 24, stiffness: 180 });
   }, [showMealSheet]);
 
   // Animated style for FAB
@@ -74,7 +76,7 @@ export default function TabsLayout() {
 
   const handleFABPress = () => {
     fabScale.value = withSpring(0.88, { damping: 15, stiffness: 400 }, () => {
-      fabScale.value = withSpring(1, { damping: 8, stiffness: 260 });
+      fabScale.value = withSpring(1, { damping: 24, stiffness: 260 });
     });
     haptics.medium();
     setShowMealSheet(true);
@@ -95,22 +97,22 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: colors.primary,
+          tabBarActiveTintColor: colors.ink,
           tabBarInactiveTintColor: colors.inactive,
           sceneStyle: { backgroundColor: colors.background },
           tabBarStyle: {
             backgroundColor: colors.surface,
-            borderTopWidth: 1,
-            borderTopColor: colors.border,
-            height: 72 + insets.bottom,
+            borderTopWidth: 2,
+            borderTopColor: colors.ink,
+            height: 76 + insets.bottom,
             paddingBottom: Math.max(insets.bottom, 8),
             paddingTop: 6,
             elevation: 0,
           },
           tabBarLabelStyle: {
-            fontFamily: fonts.semibold,
+            fontFamily: fonts.bold,
             fontSize: 11,
-            lineHeight: 16,
+            lineHeight: 18,
             letterSpacing: 0.2,
             marginTop: 2,
             paddingBottom: 2,
@@ -219,8 +221,9 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: 56,
     height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.primarySoft,
+    borderRadius: 10,
+    backgroundColor: colors.sun,
+    zIndex: 0,
   },
   fabContainer: {
     flex: 1,
@@ -231,11 +234,12 @@ const styles = StyleSheet.create({
     marginTop: -22,
     width: 60,
     height: 60,
-    borderRadius: 30,
+    borderRadius: 18,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 5,
-    borderColor: colors.background,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: colors.ink,
   },
 });

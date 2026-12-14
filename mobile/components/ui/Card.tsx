@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { ScaleTouchable } from '../ScaleTouchable';
-import { colors, borderRadius, spacing } from '../../constants/theme';
+import { colors, spacing, card } from '../../constants/theme';
 
 interface CardProps {
   children: React.ReactNode;
@@ -9,13 +9,13 @@ interface CardProps {
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
-  tone?: 'default' | 'raised' | 'accent';
+  tone?: 'default' | 'raised' | 'accent' | 'ink';
   padded?: boolean;
   testID?: string;
 }
 
 export function Card({ children, style, onPress, accessibilityLabel, accessibilityHint, tone = 'default', padded = true, testID }: CardProps) {
-  const toneStyle = tone === 'raised' ? styles.raised : tone === 'accent' ? styles.accent : null;
+  const toneStyle = tone === 'raised' ? styles.raised : tone === 'accent' ? styles.accent : tone === 'ink' ? styles.ink : null;
   if (onPress) {
     return (
       <ScaleTouchable
@@ -35,13 +35,9 @@ export function Card({ children, style, onPress, accessibilityLabel, accessibili
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
+  card: { ...card },
   padded: { padding: spacing.lg + 2 },
   raised: { backgroundColor: colors.surfaceRaised },
-  accent: { backgroundColor: colors.primarySoft, borderColor: colors.primaryLine },
+  accent: { backgroundColor: '#FFE6DA' },
+  ink: { backgroundColor: colors.ink },
 });

@@ -27,7 +27,7 @@ const ConfettiPiece: React.FC<ConfettiPieceProps> = ({ delay, color, startX }) =
 
   useEffect(() => {
     opacity.value = withDelay(delay, withTiming(1, { duration: 100 }));
-    scale.value = withDelay(delay, withSpring(1, { damping: 10 }));
+    scale.value = withDelay(delay, withSpring(1, { damping: 24 }));
     translateY.value = withDelay(
       delay,
       withTiming(height + 50, { duration: 2000, easing: Easing.out(Easing.quad) })
@@ -52,7 +52,6 @@ const ConfettiPiece: React.FC<ConfettiPieceProps> = ({ delay, color, startX }) =
     transform: [
       { translateX: translateX.value },
       { translateY: translateY.value },
-      { rotate: `${rotate.value}deg` },
       { scale: scale.value },
     ],
     opacity: opacity.value,
@@ -66,8 +65,8 @@ const ConfettiPiece: React.FC<ConfettiPieceProps> = ({ delay, color, startX }) =
           position: "absolute",
           left: startX,
           top: 0,
-          width: 8,
-          height: 8,
+          width: 6,
+          height: 22,
           backgroundColor: color,
           borderRadius: 2,
         },
@@ -83,7 +82,8 @@ type ConfettiAnimationProps = {
 export const ConfettiAnimation: React.FC<ConfettiAnimationProps> = ({ trigger }) => {
   if (!trigger) return null;
 
-  const colors = ["#FF9F1C", "#FFD166", "#7BE495", "#74B9FF", "#FF8066", "#F6F2EA"];
+  // Sunset streamers that fall straight: celebratory without the kid-party wobble
+  const colors = ["#5B3DF5", "#FF6FA8", "#FF5A1F", "#FFB81C"];
   const pieces = Array.from({ length: 30 }, (_, i) => ({
     id: i,
     delay: Math.random() * 300,

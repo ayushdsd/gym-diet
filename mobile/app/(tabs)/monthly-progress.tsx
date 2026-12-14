@@ -82,9 +82,9 @@ export default function MonthlyProgressScreen() {
         <Animated.View entering={FadeInDown.delay(140).duration(380)} style={styles.section}>
           <SectionHeader title="Staying consistent" />
           <View style={{ gap: spacing.sm + 2 }}>
-            <Tip icon={<TargetIcon size={18} color={colors.primary} />} text="Log meals as you eat them, not at the end of the day." />
-            <Tip icon={<SparklesIcon size={18} color={colors.primary} />} text="Use AI logging when you don't know the exact macros." />
-            <Tip icon={<RefreshIcon size={18} color={colors.primary} />} text="Pull down on this screen to see your latest days." />
+            <Tip icon={<TargetIcon size={18} color={colors.primaryText} />} text="Log meals as you eat them, not at the end of the day." />
+            <Tip icon={<SparklesIcon size={18} color={colors.primaryText} />} text="Use AI logging when you don't know the exact macros." />
+            <Tip icon={<RefreshIcon size={18} color={colors.primaryText} />} text="Pull down on this screen to see your latest days." />
           </View>
         </Animated.View>
       </ScrollView>

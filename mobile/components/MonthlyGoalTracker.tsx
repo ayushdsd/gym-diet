@@ -31,9 +31,9 @@ function parseDay(iso: string) {
   return { dayOfMonth: d, dayOfWeek: new Date(y, m - 1, d).getDay() };
 }
 
-const MISSED_BG = "rgba(255,107,107,0.16)";
+const MISSED_BG = "#FFC2DA";
 
-/** Month calendar: each day is a tile. Goal hit = saffron + check, missed = red + cross, today = outlined. */
+/** Month calendar: each day is a tile. Goal hit = orange + check, missed = pink + cross, today = outlined. */
 export function MonthlyGoalTracker({ data, loading }: Props) {
   const days = data?.days ?? [];
   const todayIso = days.length ? days[days.length - 1].date : null;
@@ -135,8 +135,9 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
     padding: spacing.lg + 2,
   },
   statsRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginBottom: spacing.xl },
@@ -144,20 +145,20 @@ const styles = StyleSheet.create({
   bigUnit: { ...type.callout, color: colors.textTertiary },
   statLabel: { ...type.footnote, color: colors.textTertiary },
   rateBox: { alignItems: "flex-end" },
-  rate: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.primary },
+  rate: { fontFamily: fonts.display, fontSize: 32, lineHeight: 36, color: colors.primaryText },
   weekRow: { flexDirection: "row", marginBottom: spacing.sm },
   weekLabel: { width: `${100 / 7}%`, textAlign: "center", ...type.caption, color: colors.textTertiary },
   grid: { flexDirection: "row", flexWrap: "wrap" },
   cellWrap: { width: `${100 / 7}%`, padding: 3 },
   cell: {
     aspectRatio: 1,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceRaised,
+    borderRadius: 8,
+    backgroundColor: colors.track,
     alignItems: "center",
     justifyContent: "center",
   },
-  today: { borderWidth: 1.5, borderColor: colors.textPrimary, backgroundColor: "transparent" },
-  dayNum: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary, fontVariant: ["tabular-nums"] },
+  today: { borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.surface },
+  dayNum: { fontFamily: fonts.bold, fontSize: 13, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: spacing.lg, marginTop: spacing.lg },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   sw: { width: 12, height: 12, borderRadius: 4 },

@@ -2,6 +2,7 @@ import type { Gamification, LogMealResponse } from "../services/api";
 import { useGamification } from "../store/useGamification";
 import { useMeals } from "../store/useMeals";
 import { refreshMealReminders } from "../services/notificationService";
+import { apiService } from "../services/api";
 
 /**
  * After a meal is saved: update XP, streak and badges from the server's numbers,
@@ -26,6 +27,15 @@ export async function applyMealSaved(res: LogMealResponse): Promise<string> {
     useGamification.getState().persistData().catch(() => {});
   }
   await useMeals.getState().refreshToday();
+  // The "plate load" after logging needs today's target (normally set by the Today screen)
+  if (!useMeals.getState().calorieTarget) {
+    try {
+      const t = await apiService.getUserTargets();
+      useMeals.getState().setCalorieTarget(t.calories);
+    } catch {
+      // the confirmation just skips the plates
+    }
+  }
   refreshMealReminders().catch(() => {});
 
   const forYesterday = isYesterday(res.meal?.created_at);

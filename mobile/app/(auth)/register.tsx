@@ -184,7 +184,7 @@ export default function Register() {
           <Animated.View entering={FadeIn.duration(300)} style={styles.header}>
             {gymName ? (
               <View style={styles.gymChip}>
-                <DumbbellIcon size={14} color={colors.primary} />
+                <DumbbellIcon size={14} color={colors.primaryText} />
                 <Text style={styles.gymChipText} numberOfLines={1}>
                   {gymName}
                 </Text>
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     maxWidth: "100%",
   },
-  gymChipText: { ...type.footnote, color: colors.primary },
+  gymChipText: { ...type.footnote, color: colors.primaryText },
   title: { ...type.hero, color: colors.textPrimary, textTransform: "uppercase" },
   subtitle: { ...type.body, color: colors.textSecondary, marginTop: spacing.sm },
   form: { gap: spacing.lg + 2 },

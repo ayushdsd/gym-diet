@@ -6,6 +6,9 @@ export type MealLog = Meal;
 type MealsState = {
   todayMeals: MealLog[];
   macroTotals: MacroTotals;
+  /** Today's calorie target (set by the Today screen), for the "plate load" after logging */
+  calorieTarget: number;
+  setCalorieTarget: (kcal: number) => void;
   setTodayMeals: (meals: MealLog[]) => void;
   setMacroTotals: (totals: MacroTotals) => void;
   addMeal: (meal: MealLog) => void;
@@ -32,6 +35,9 @@ const calculateTotals = (meals: MealLog[]): MacroTotals => {
 export const useMeals = create<MealsState>((set, get) => ({
   todayMeals: [],
   macroTotals: { protein: 0, carbs: 0, fats: 0, calories: 0 },
+  calorieTarget: 0,
+
+  setCalorieTarget: (kcal) => set({ calorieTarget: kcal > 0 ? kcal : 0 }),
 
   setTodayMeals: (meals) => {
     const totals = calculateTotals(meals);

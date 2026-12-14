@@ -56,7 +56,7 @@ export function MonthlyGoalPreview({ data, loading, onPress }: Props) {
             style={[
               styles.cell,
               d.status === "completed" && { backgroundColor: colors.primary },
-              d.status === "missed" && d.date !== todayKey && { backgroundColor: "rgba(255,107,107,0.35)" },
+              d.status === "missed" && d.date !== todayKey && { backgroundColor: "#FFC2DA" },
               d.date === todayKey && styles.today,
             ]}
           />
@@ -64,7 +64,7 @@ export function MonthlyGoalPreview({ data, loading, onPress }: Props) {
       </View>
       <View style={styles.legend}>
         <Legend color={colors.primary} label="Goal hit" />
-        <Legend color="rgba(255,107,107,0.35)" label="Missed" />
+        <Legend color="#FFC2DA" label="Missed" />
         <Legend color={colors.track} label="No log" />
       </View>
     </Card>
@@ -83,14 +83,14 @@ function Legend({ color, label }: { color: string; label: string }) {
 const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
-  title: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase" },
+  title: { ...type.overline, color: colors.textPrimary, textTransform: "uppercase" },
   statsRow: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginTop: spacing.md },
   big: { ...type.title1, color: colors.textPrimary },
   bigUnit: { ...type.callout, color: colors.textTertiary },
-  rate: { ...type.headline, color: colors.primary },
+  rate: { ...type.headline, color: colors.primaryText },
   strip: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: spacing.md },
   cell: { width: 14, height: 14, borderRadius: 4, backgroundColor: colors.track },
-  today: { borderWidth: 1.5, borderColor: colors.textPrimary },
+  today: { borderWidth: 2, borderColor: colors.ink },
   legend: { flexDirection: "row", gap: spacing.lg, marginTop: spacing.md },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: 3 },

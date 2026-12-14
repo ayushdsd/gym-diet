@@ -156,9 +156,9 @@ export default function CompleteScreen() {
             </Animated.View>
 
             <Animated.View entering={FadeInDown.delay(200).duration(380)} style={styles.howList}>
-              <How icon={<UtensilsIcon size={20} color={colors.primary} />} title="Log what you eat" text="Tap + to add a meal. It takes seconds." />
-              <How icon={<SparklesIcon size={20} color={colors.primary} />} title="Let AI do the maths" text="Describe a meal in plain words and get the macros." />
-              <How icon={<FlameIcon size={20} color={colors.primary} filled={false} />} title="Keep the streak alive" text="Hit your targets to earn XP, levels and badges." />
+              <How icon={<UtensilsIcon size={20} color={colors.primaryText} />} title="Log what you eat" text="Tap + to add a meal. It takes seconds." />
+              <How icon={<SparklesIcon size={20} color={colors.primaryText} />} title="Let AI do the maths" text="Describe a meal in plain words and get the macros." />
+              <How icon={<FlameIcon size={20} color={colors.primaryText} filled={false} />} title="Keep the streak alive" text="Hit your targets to earn XP, levels and badges." />
             </Animated.View>
 
             {saveError ? <InlineBanner message={saveError} style={{ marginTop: spacing.lg }} /> : null}
@@ -209,12 +209,12 @@ function How({ icon, title, text }: { icon: React.ReactNode; title: string; text
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollContent: { paddingHorizontal: gutter, paddingTop: spacing.xxl, paddingBottom: spacing.xxl },
-  kicker: { ...type.overline, color: colors.primary, textTransform: "uppercase" },
+  kicker: { ...type.overline, color: colors.primaryText, textTransform: "uppercase" },
   title: { ...type.hero, color: colors.textPrimary, textTransform: "uppercase", marginTop: spacing.sm, marginBottom: spacing.xl },
   targetsCard: { padding: spacing.xl },
   overline: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase" },
   calRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: spacing.xs },
-  calValue: { ...type.hero, fontSize: 72, lineHeight: 76, color: colors.primary },
+  calValue: { ...type.hero, fontSize: 72, lineHeight: 76, color: colors.primaryText },
   calUnit: { ...type.headline, color: colors.textTertiary },
   divider: { height: 1, backgroundColor: colors.divider, marginVertical: spacing.lg },
   macroRow: { flexDirection: "row", gap: spacing.lg },

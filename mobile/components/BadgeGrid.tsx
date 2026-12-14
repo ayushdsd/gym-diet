@@ -1,7 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { Badge } from "../store/useGamification";
-import { colors, spacing, borderRadius, type } from "../constants/theme";
+import { fonts, colors, spacing, borderRadius, type } from "../constants/theme";
 import { BadgeIcon } from "./BadgeIcon";
 import { LockIcon } from "./icons/icons";
 
@@ -11,10 +11,10 @@ type BadgeGridProps = {
 
 type Tier = "bronze" | "silver" | "gold";
 
-const TIER: Record<Tier, { color: string; title: string }> = {
-  bronze: { color: "#D9915B", title: "Bronze" },
-  silver: { color: "#C9D1D9", title: "Silver" },
-  gold: { color: "#FFD166", title: "Gold" },
+const TIER: Record<Tier, { color: string; on: string; title: string }> = {
+  bronze: { color: colors.primary, on: colors.ink, title: "Bronze" },
+  silver: { color: colors.accent, on: colors.onInk, title: "Silver" },
+  gold: { color: colors.sun, on: colors.ink, title: "Gold" },
 };
 
 const formatUnlockDate = (dateString: string | null): string => {
@@ -59,12 +59,12 @@ export const BadgeGrid: React.FC<BadgeGridProps> = ({ badges }) => {
               {list.map((item) => (
                 <View
                   key={item.id}
-                  style={[styles.badgeCard, item.unlocked && { borderColor: t.color + "66" }]}
+                  style={[styles.badgeCard, !item.unlocked && styles.badgeLocked]}
                   accessible
                   accessibilityLabel={`${item.name}, ${t.title} badge. ${item.unlocked ? formatUnlockDate(item.unlocked_at) : `Locked. ${item.description}`}`}
                 >
-                  <View style={[styles.iconWrap, item.unlocked ? { backgroundColor: t.color } : styles.iconLocked]}>
-                    <BadgeIcon icon={item.icon} size={24} color={item.unlocked ? colors.onPrimary : colors.textTertiary} />
+                  <View style={[styles.iconWrap, item.unlocked ? { backgroundColor: t.color, borderWidth: 2, borderColor: colors.ink } : styles.iconLocked]}>
+                    <BadgeIcon icon={item.icon} size={24} color={item.unlocked ? t.on : colors.textTertiary} />
                     {!item.unlocked && (
                       <View style={styles.lock}>
                         <LockIcon size={10} color={colors.textSecondary} strokeWidth={2.5} />
@@ -89,8 +89,8 @@ export const BadgeGrid: React.FC<BadgeGridProps> = ({ badges }) => {
 
 const styles = StyleSheet.create({
   tierHeader: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginBottom: spacing.md },
-  tierDot: { width: 10, height: 10, borderRadius: 5 },
-  tierTitle: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase", flex: 1 },
+  tierDot: { width: 12, height: 12, borderRadius: 3, borderWidth: 2, borderColor: colors.ink },
+  tierTitle: { ...type.overline, color: colors.textPrimary, textTransform: "uppercase", flex: 1 },
   tierCount: { ...type.footnote, color: colors.textTertiary },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm + 2 },
   badgeCard: {
@@ -98,13 +98,15 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
     padding: spacing.lg,
     minHeight: 150,
   },
+  badgeLocked: { backgroundColor: colors.surfaceRaised, borderBottomWidth: 2 },
   iconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  iconLocked: { backgroundColor: colors.surfaceRaised, borderWidth: 1, borderColor: colors.border },
+  iconLocked: { backgroundColor: colors.surfaceHigh, borderWidth: 2, borderColor: colors.ink, borderStyle: "dashed" },
   lock: {
     position: "absolute",
     right: -6,
@@ -118,6 +120,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  badgeName: { ...type.headline, color: colors.textPrimary, marginTop: spacing.md },
+  badgeName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, textTransform: "uppercase", color: colors.textPrimary, marginTop: spacing.md },
   badgeDescription: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
 });

@@ -17,7 +17,7 @@ export const StreakFlame: React.FC<StreakFlameProps> = React.memo(({ streakDays,
 
   useEffect(() => {
     if (streakDays > 0) {
-      pulse.value = withSequence(withSpring(1.15, { damping: 10, stiffness: 220 }), withSpring(1, { damping: 12, stiffness: 200 }));
+      pulse.value = withSequence(withSpring(1.15, { damping: 24, stiffness: 220 }), withSpring(1, { damping: 24, stiffness: 200 }));
     }
   }, [streakDays]);
 

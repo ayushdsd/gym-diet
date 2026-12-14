@@ -145,8 +145,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     backgroundColor: colors.surface,
     borderRadius: borderRadius.xl,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl,
   },
@@ -165,7 +166,7 @@ const styles = StyleSheet.create({
     // @ts-ignore web only
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}),
   },
-  unit: { ...type.overline, color: colors.primary, textTransform: "uppercase", marginTop: -4 },
+  unit: { ...type.overline, color: colors.primaryText, textTransform: "uppercase", marginTop: -4 },
   error: { ...type.footnote, color: colors.error, marginTop: spacing.md, textAlign: "center" },
   hint: { ...type.footnote, color: colors.textTertiary, marginTop: spacing.md, textAlign: "center" },
 });

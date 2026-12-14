@@ -183,8 +183,9 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
     padding: spacing.lg + 2,
   },
   header: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" },
