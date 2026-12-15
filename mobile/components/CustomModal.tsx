@@ -5,8 +5,10 @@
 import React, { useEffect } from 'react';
 import { View, Text, Modal, StyleSheet, Pressable } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
-import { colors, spacing, borderRadius, type } from '../constants/theme';
+import { colors, spacing, borderRadius, type, fonts } from '../constants/theme';
 import { Button } from './ui/Button';
+import { LoggedStamp, PlateLoad, SunsetStripe } from './power/Power';
+import { useMeals } from '../store/useMeals';
 
 export type CustomModalProps = {
   visible: boolean;
@@ -17,6 +19,8 @@ export type CustomModalProps = {
   onConfirm: () => void;
   onCancel: () => void;
   type?: 'default' | 'destructive';
+  /** Meal saved: ink hero with the LOGGED stamp and the day's plates loading on the bar */
+  celebrate?: { xp?: number };
 };
 
 export const CustomModal: React.FC<CustomModalProps> = ({
@@ -28,7 +32,10 @@ export const CustomModal: React.FC<CustomModalProps> = ({
   onConfirm,
   onCancel,
   type: kind = 'default',
+  celebrate,
 }) => {
+  const calories = useMeals((s) => s.macroTotals.calories);
+  const target = useMeals((s) => s.calorieTarget);
   const p = useSharedValue(0);
 
   useEffect(() => {
@@ -54,7 +61,25 @@ export const CustomModal: React.FC<CustomModalProps> = ({
           <Animated.View style={[styles.overlay, overlayStyle]} />
         </Pressable>
 
-        <Animated.View style={[styles.modal, modalStyle]} accessibilityViewIsModal accessibilityRole="alert">
+        <Animated.View style={[styles.modal, celebrate && styles.modalHero, modalStyle]} accessibilityViewIsModal accessibilityRole="alert">
+          {celebrate && visible ? (
+            <View style={styles.hero}>
+              <SunsetStripe height={8} />
+              <View style={styles.heroBody}>
+                <LoggedStamp xp={celebrate.xp} />
+                {target > 0 ? (
+                  <>
+                    <PlateLoad value={calories / target} size={76} style={{ marginTop: spacing.md }} />
+                    <Text style={styles.heroKcal}>
+                      {calories.toLocaleString('en-IN')}
+                      <Text style={styles.heroKcalOf}> / {target.toLocaleString('en-IN')} KCAL TODAY</Text>
+                    </Text>
+                  </>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
+          <View style={celebrate ? styles.inner : undefined}>
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
@@ -72,6 +97,7 @@ export const CustomModal: React.FC<CustomModalProps> = ({
               style={styles.btn}
             />
           </View>
+          </View>
         </Animated.View>
       </View>
     </Modal>
@@ -82,14 +108,21 @@ const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: spacing.xl },
   overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.scrim },
   modal: {
-    backgroundColor: colors.surfaceRaised,
-    borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg + 4,
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: colors.ink,
     padding: spacing.xl,
     width: '100%',
     maxWidth: 400,
   },
+  modalHero: { padding: 0, overflow: 'hidden' },
+  hero: { backgroundColor: colors.ink },
+  heroBody: { alignItems: 'center', paddingTop: spacing.xl, paddingBottom: spacing.lg, paddingHorizontal: spacing.lg },
+  heroKcal: { fontFamily: fonts.display, fontSize: 24, lineHeight: 32, color: colors.onInk, marginTop: spacing.sm },
+  heroKcalOf: { fontFamily: fonts.heavy, fontSize: 12, letterSpacing: 1, color: colors.onInkMuted },
+  inner: { padding: spacing.xl },
   title: { ...type.title2, color: colors.textPrimary, marginBottom: spacing.sm },
   message: { ...type.body, color: colors.textSecondary, marginBottom: spacing.xl },
   buttonRow: { flexDirection: 'row', gap: spacing.md },

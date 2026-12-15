@@ -104,7 +104,7 @@ export default function SelectGym() {
         <Animated.View entering={FadeIn.duration(300)} style={styles.header}>
           {location ? (
             <View style={styles.locationChip}>
-              <MapPinIcon size={14} color={colors.primary} />
+              <MapPinIcon size={14} color={colors.primaryText} />
               <Text style={styles.locationChipText} numberOfLines={1}>
                 {location}
               </Text>
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     maxWidth: "100%",
   },
-  locationChipText: { ...type.footnote, color: colors.primary },
+  locationChipText: { ...type.footnote, color: colors.primaryText },
   title: { ...type.display, color: colors.textPrimary, textTransform: "uppercase" },
   subtitle: { ...type.body, color: colors.textSecondary, marginTop: spacing.sm },
   list: { gap: spacing.sm + 2 },

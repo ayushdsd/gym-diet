@@ -10,13 +10,13 @@ type LevelBadgeProps = {
   testID?: string;
 };
 
-/** Tier colour by level: chalk → bronze → silver → gold → saffron. */
+/** Tier colour by level (the plate fill): paper → pink → violet → sun → orange. */
 export function levelTierColor(level: number): string {
   if (level >= 30) return colors.primary;
-  if (level >= 15) return colors.level;
-  if (level >= 5) return "#C9D1D9";
-  if (level >= 2) return "#D9915B";
-  return colors.textSecondary;
+  if (level >= 15) return colors.sun;
+  if (level >= 5) return colors.accent;
+  if (level >= 2) return colors.pink;
+  return colors.surface;
 }
 
 /** Level plate: a squircle with the level number in the scoreboard face. */
@@ -26,12 +26,13 @@ export const LevelBadge: React.FC<LevelBadgeProps> = React.memo(({ level, size =
   useEffect(() => {
     if (animated) {
       scale.value = 0.6;
-      scale.value = withSpring(1, { damping: 12, stiffness: 180 });
+      scale.value = withSpring(1, { damping: 26, stiffness: 420 });
     }
   }, [level, animated]);
 
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const tier = levelTierColor(level);
+  const onTier = level >= 5 && level < 15 ? colors.onInk : colors.ink;
 
   return (
     <Animated.View
@@ -40,18 +41,18 @@ export const LevelBadge: React.FC<LevelBadgeProps> = React.memo(({ level, size =
       accessibilityLabel={`Level ${level}`}
       style={[
         styles.badge,
-        { width: size, height: size, borderRadius: size * 0.32, borderColor: tier, borderWidth: Math.max(2, size * 0.05) },
+        { width: size, height: size, borderRadius: size * 0.24, backgroundColor: tier, borderColor: colors.ink, borderWidth: 2, borderBottomWidth: 4 },
         style,
       ]}
     >
-      <Text style={[styles.lv, { fontSize: Math.max(9, size * 0.17), color: tier }]}>LV</Text>
-      <Text style={[styles.level, { fontSize: size * 0.44, lineHeight: size * 0.48 }]}>{level}</Text>
+      <Text style={[styles.lv, { fontSize: Math.max(9, size * 0.16), color: onTier }]}>LV</Text>
+      <Text style={[styles.level, { fontSize: size * 0.44, lineHeight: size * 0.56, color: onTier }]}>{level}</Text>
     </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
-  badge: { backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
-  lv: { fontFamily: fonts.displaySemi, letterSpacing: 1, marginBottom: -2 },
+  badge: { alignItems: "center", justifyContent: "center" },
+  lv: { fontFamily: fonts.displaySemi, letterSpacing: 1, marginBottom: -4 },
   level: { fontFamily: fonts.display, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
 });

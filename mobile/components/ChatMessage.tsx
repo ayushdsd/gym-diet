@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   containerAI: { alignItems: "flex-start" },
   bubble: { maxWidth: "84%", paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20 },
   bubbleUser: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  bubbleAI: { backgroundColor: colors.surfaceRaised, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border },
+  bubbleAI: { backgroundColor: colors.surfaceRaised, borderBottomLeftRadius: 6, borderWidth: 2, borderColor: colors.ink },
   textUser: { color: colors.onPrimary, fontFamily: fonts.medium, fontSize: 16, lineHeight: 23 },
   textAI: { color: colors.textPrimary, fontFamily: fonts.regular, fontSize: 16, lineHeight: 23 },
   timestamp: { fontSize: 11, marginTop: 6, fontFamily: fonts.medium },

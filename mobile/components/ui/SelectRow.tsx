@@ -17,7 +17,7 @@ interface SelectRowProps {
   testID?: string;
 }
 
-/** A single choice in a list. Selected = saffron outline + filled check. */
+/** A single choice in a list. Selected = orange tint + filled check. */
 export function SelectRow({ title, subtitle, icon, selected, onPress, style, large, testID }: SelectRowProps) {
   return (
     <ScaleTouchable
@@ -59,12 +59,13 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.md,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
     gap: spacing.md,
   },
   large: { minHeight: 84, paddingVertical: spacing.lg, borderRadius: borderRadius.lg },
-  selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
+  selected: { borderColor: colors.ink, backgroundColor: '#FFE6DA' },
   icon: {
     width: 40,
     height: 40,

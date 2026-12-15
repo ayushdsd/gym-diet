@@ -22,13 +22,13 @@ interface ButtonProps {
 }
 
 const variants: Record<Variant, { bg: string; fg: string; border: string }> = {
-  primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.primary },
-  secondary: { bg: colors.surfaceRaised, fg: colors.textPrimary, border: colors.borderStrong },
+  primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.ink },
+  secondary: { bg: colors.surface, fg: colors.textPrimary, border: colors.ink },
   ghost: { bg: 'transparent', fg: colors.textPrimary, border: 'transparent' },
-  danger: { bg: colors.errorSoft, fg: colors.error, border: 'rgba(255,107,107,0.35)' },
+  danger: { bg: '#FBE4E1', fg: colors.error, border: colors.error },
 };
 
-/** The one button. Primary = saffron, one per screen. */
+/** The one button. Primary = sunset orange with a hard ink edge, one per screen. */
 export function Button({
   title,
   onPress,
@@ -47,7 +47,7 @@ export function Button({
   // Disabled reads as "not yet": muted surface + tertiary text (opacity would be overridden by the press animation)
   const v =
     disabled && !loading
-      ? { bg: variant === 'ghost' ? 'transparent' : colors.surfaceRaised, fg: colors.textTertiary, border: variant === 'ghost' ? 'transparent' : colors.border }
+      ? { bg: variant === 'ghost' ? 'transparent' : colors.surfaceHigh, fg: colors.textTertiary, border: variant === 'ghost' ? 'transparent' : colors.border }
       : variants[variant];
   return (
     <ScaleTouchable
@@ -65,6 +65,7 @@ export function Button({
         styles.base,
         size === 'lg' ? styles.lg : styles.md,
         { backgroundColor: v.bg, borderColor: v.border },
+        variant === 'ghost' && styles.flat,
         style,
       ]}
     >
@@ -87,10 +88,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: borderRadius.md,
-    borderWidth: 1,
+    borderWidth: 2,
+    borderBottomWidth: 4,
     paddingHorizontal: spacing.xl,
     gap: spacing.sm,
   },
+  flat: { borderWidth: 0, borderBottomWidth: 0 },
   lg: { minHeight: 56 },
   md: { minHeight: 48, paddingHorizontal: spacing.lg },
   label: { ...type.button },

@@ -1,73 +1,35 @@
-import { CheckIcon } from "./icons/icons";
 import React, { useEffect } from "react";
 import { View, Text, StyleSheet } from "react-native";
-import Animated, {
-  useSharedValue,
-  useAnimatedStyle,
-  withSequence,
-  withTiming,
-  withDelay,
-  Easing,
-} from "react-native-reanimated";
+import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
 import { colors, fonts, type } from "../constants/theme";
+import { LoggedStamp } from "./power/Power";
 
 type MealLoggedCardProps = {
   onComplete?: () => void;
   xp?: number;
 };
 
+/** Ink confirmation card with the LOGGED stamp. Fades out after 2 seconds. */
 export const MealLoggedCard: React.FC<MealLoggedCardProps> = ({ onComplete, xp = 10 }) => {
-  const scale = useSharedValue(0);
-  const checkScale = useSharedValue(0);
   const opacity = useSharedValue(1);
 
   useEffect(() => {
-    // Card pop in - subtle scale animation
-    scale.value = withTiming(1, {
-      duration: 150,
-      easing: Easing.out(Easing.ease),
-    });
-
-    // Check mark animation - subtle
-    checkScale.value = withDelay(
-      200,
-      withSequence(
-        withTiming(1.05, { duration: 150, easing: Easing.out(Easing.ease) }),
-        withTiming(1, { duration: 150, easing: Easing.out(Easing.ease) })
-      )
-    );
-
-    // Fade out after delay
     const timeout = setTimeout(() => {
-      opacity.value = withTiming(0, { duration: 300 });
-      scale.value = withTiming(0.8, { duration: 300 });
-      if (onComplete) {
-        setTimeout(onComplete, 300);
-      }
-    }, 2000);
-
+      opacity.value = withTiming(0, { duration: 260, easing: Easing.in(Easing.quad) });
+      if (onComplete) setTimeout(onComplete, 260);
+    }, 2200);
     return () => clearTimeout(timeout);
   }, []);
 
-  const cardStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }],
-    opacity: opacity.value,
-  }));
-
-  const checkStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: checkScale.value }],
-  }));
+  const cardStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
   return (
-    <Animated.View style={[styles.card, cardStyle]} accessibilityLiveRegion="polite" accessible accessibilityLabel={`Meal logged, plus ${xp} XP`}>
-      <Animated.View style={[styles.check, checkStyle]}>
-        <CheckIcon size={18} color={colors.onPrimary} strokeWidth={3} />
-      </Animated.View>
+    <Animated.View style={[styles.card, cardStyle]} accessibilityLiveRegion="polite">
       <View style={{ flex: 1 }}>
-        <Text style={styles.title}>Meal logged</Text>
-        <Text style={styles.sub}>Added to today's totals</Text>
+        <Text style={styles.title}>Added to today</Text>
+        <Text style={styles.sub}>Your totals and streak are updated</Text>
       </View>
-      <Text style={styles.xp}>+{xp} XP</Text>
+      <LoggedStamp xp={xp} />
     </Animated.View>
   );
 };
@@ -78,15 +40,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
     alignSelf: "stretch",
-    padding: 14,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     marginBottom: 12,
     borderRadius: 16,
-    backgroundColor: colors.successSoft,
-    borderWidth: 1,
-    borderColor: "rgba(95,217,145,0.35)",
+    backgroundColor: colors.ink,
   },
-  check: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.success, alignItems: "center", justifyContent: "center" },
-  title: { ...type.headline, color: colors.textPrimary },
-  sub: { ...type.footnote, color: colors.textSecondary },
-  xp: { fontFamily: fonts.display, fontSize: 22, color: colors.primary },
+  title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.onInk, textTransform: "uppercase" },
+  sub: { ...type.footnote, color: colors.onInkMuted },
 });

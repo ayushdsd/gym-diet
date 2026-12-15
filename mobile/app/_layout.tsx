@@ -4,17 +4,14 @@ import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
+import { Anton_400Regular } from "@expo-google-fonts/anton";
 import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
-} from "@expo-google-fonts/barlow";
-import {
-  BarlowCondensed_500Medium,
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-} from "@expo-google-fonts/barlow-condensed";
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
+} from "@expo-google-fonts/archivo";
 import { colors } from "../constants/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
@@ -29,19 +26,18 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /**
  * Root Layout Component
  * 
- * Loads the Barlow / Barlow Condensed fonts behind the splash screen, then renders the stack
- * on the dark "Chalk & Saffron" ground. Badges draw vector icons (BadgeGrid maps the
+ * Loads the Anton / Archivo fonts behind the splash screen, then renders the stack
+ * on the warm "Golden Hour Pro" paper ground. Badges draw vector icons (BadgeGrid maps the
  * server's badge ids to icons), so nothing else needs preloading.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    BarlowCondensed_500Medium,
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
+    Anton_400Regular,
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    Archivo_800ExtraBold,
   });
   const ready = fontsLoaded || !!fontError;
 
@@ -76,7 +72,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style="dark" backgroundColor={colors.background} />
       <Stack
         screenOptions={{
           headerShown: false,

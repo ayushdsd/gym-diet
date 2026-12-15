@@ -307,7 +307,7 @@ export default function AIChat() {
                   accessibilityLabel={`${label}: ${text}`}
                   scaleTo={0.98}
                 >
-                  <Icon size={18} color={colors.primary} />
+                  <Icon size={18} color={colors.primaryText} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.suggestionLabel}>{label}</Text>
                     <Text style={styles.suggestionText} numberOfLines={1}>
@@ -382,8 +382,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderRadius: borderRadius.md,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
   },
   suggestionLabel: { ...type.callout, color: colors.textPrimary },
   suggestionText: { ...type.footnote, color: colors.textTertiary },

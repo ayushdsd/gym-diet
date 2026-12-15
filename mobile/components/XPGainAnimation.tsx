@@ -17,7 +17,7 @@ export const XPGainAnimation: React.FC<XPGainAnimationProps> = ({ xpAmount, onCo
 
   useEffect(() => {
     opacity.value = withTiming(1, { duration: 180 });
-    scale.value = withSpring(1, { damping: 12, stiffness: 260 });
+    scale.value = withSpring(1, { damping: 24, stiffness: 260 });
     translateY.value = withDelay(300, withTiming(-48, { duration: 800, easing: Easing.out(Easing.cubic) }));
 
     const timeout = setTimeout(() => {
@@ -47,9 +47,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     backgroundColor: colors.primary,
-    borderRadius: 999,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: colors.ink,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
-  text: { fontFamily: fonts.display, fontSize: 20, color: colors.onPrimary, letterSpacing: 0.5 },
+  text: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, color: colors.onPrimary, letterSpacing: 0.5 },
 });

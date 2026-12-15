@@ -1,5 +1,5 @@
 import { FlameIcon, SnowflakeIcon, UtensilsIcon, TrashIcon, ChevronRightIcon, CheckIcon, PlusIcon } from "../../components/icons/icons";
-import { View, Text, ScrollView, RefreshControl, StyleSheet, Image, Pressable } from "react-native";
+import { View, Text, ScrollView, RefreshControl, StyleSheet, Image, Pressable, useWindowDimensions } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeInDown, FadeOutLeft, LinearTransition, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
 import { useState, useEffect } from "react";
@@ -23,9 +23,10 @@ import { useGamification } from "../../store/useGamification";
 import { useGym } from "../../store/useGym";
 import { useUI } from "../../store/useUI";
 import { haptics } from "../../utils/haptics";
-import { colors, spacing, borderRadius, type, gutter, fonts } from "../../constants/theme";
+import { colors, spacing, borderRadius, type, gutter, fonts, card } from "../../constants/theme";
 import { Button, Card, ErrorState, IconButton, SectionHeader, Skeleton } from "../../components/ui";
 import { ScaleTouchable } from "../../components/ScaleTouchable";
+import { SlamNumber, StreakBand, SunsetStripe, TicketBar } from "../../components/power/Power";
 
 const DEFAULT_MACRO_TARGETS = {
   protein: 150,
@@ -59,27 +60,19 @@ function Bar({ value, color, height = 8 }: { value: number; color: string; heigh
   );
 }
 
-function MacroColumn({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
+function MacroCard({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
   const p = pct(value, target);
   return (
-    <View
-      style={styles.macroCol}
-      accessible
-      accessibilityLabel={`${label}: ${value} of ${target} grams`}
-    >
-      <View style={styles.macroLabelRow}>
-        <View style={[styles.macroDot, { backgroundColor: color }]} />
-        <Text style={styles.macroLabel}>{label}</Text>
-      </View>
-      <Text style={styles.macroValue}>
+    <View style={styles.macroCard} accessible accessibilityLabel={`${label}: ${value} of ${target} grams`}>
+      <Text style={styles.macroLabel}>{label}</Text>
+      <Text style={styles.macroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
         {value}
-        <Text style={styles.macroTarget}>/{target}g</Text>
       </Text>
+      <Text style={styles.macroTarget} numberOfLines={1}>OF {target}G</Text>
       <Bar value={p} color={color} height={6} />
     </View>
   );
 }
-
 export default function Dashboard() {
   const router = useRouter();
   const token = useAuth((s) => s.token);
@@ -158,6 +151,7 @@ export default function Dashboard() {
         setTodayMeals(Array.isArray(mealsData) ? mealsData : []);
         setProgress(progressData);
         setMacroTargets(targetsData);
+        useMeals.getState().setCalorieTarget(targetsData.calories);
         setLoadError(false);
         setLoaded(true);
 
@@ -261,9 +255,10 @@ export default function Dashboard() {
   const isGoalReached = calorieProgress >= 90;
   const isOver = calorieProgress > 110;
   const remaining = macroTargets.calories - macroTotals.calories;
-  const gaugeColor = isOver ? colors.error : isGoalReached ? colors.success : colors.primary;
+  const gaugeColor = isOver ? colors.pink : isGoalReached ? colors.successFill : colors.primary;
 
   const gymLogo = gymData?.logo_url;
+  const narrow = useWindowDimensions().width < 380;
   const showSkeleton = !loaded && !loadError;
 
   return (
@@ -285,10 +280,13 @@ export default function Dashboard() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <Text style={styles.date}>{dateLabel}</Text>
-            <Text style={styles.greeting} numberOfLines={1} accessibilityRole="header">
+            <Text style={styles.date}>
+              {dateLabel}
+              {currentLevel ? ` · Level ${currentLevel}` : ""}
+            </Text>
+            <Text style={[styles.greeting, narrow && styles.greetingNarrow]} numberOfLines={2} accessibilityRole="header">
               {getGreeting()}
-              {userName ? `, ${userName}` : ""}
+              {userName ? `,\n${userName.length > 14 ? userName.slice(0, 13) + "…" : userName}` : ""}
             </Text>
           </View>
           {gymLogo ? <Image source={{ uri: gymLogo }} style={styles.gymLogo} resizeMode="contain" /> : null}
@@ -301,10 +299,11 @@ export default function Dashboard() {
             accessibilityLabel={`${currentStreak} day streak. Open your progress`}
             style={styles.streakPill}
           >
-            <FlameIcon size={18} color={currentStreak > 0 ? colors.streak : colors.textTertiary} filled={currentStreak > 0} />
-            <Text style={styles.streakText}>{currentStreak}</Text>
+            <FlameIcon size={26} color={colors.ink} filled={currentStreak > 0} />
           </ScaleTouchable>
         </View>
+
+        <StreakBand days={currentStreak} freezes={streakFreezeCount} style={styles.band} />
 
         {loadError && !loaded ? (
           <Card style={styles.block}>
@@ -321,64 +320,67 @@ export default function Dashboard() {
           </Card>
         ) : (
           <>
-            {/* Fuel gauge */}
-            <Animated.View entering={FadeInDown.duration(380)} style={styles.block}>
-              <Card style={styles.hero}>
-                <View style={styles.heroTop}>
-                  <Text style={styles.overline}>Calories today</Text>
-                  {isGoalReached && !isOver ? (
-                    <View style={[styles.statusChip, { backgroundColor: colors.successSoft }]}>
-                      <CheckIcon size={12} color={colors.success} strokeWidth={3} />
-                      <Text style={[styles.statusChipText, { color: colors.success }]}>Goal hit</Text>
-                    </View>
-                  ) : isOver ? (
-                    <View style={[styles.statusChip, { backgroundColor: colors.errorSoft }]}>
-                      <Text style={[styles.statusChipText, { color: colors.error }]}>Over target</Text>
-                    </View>
-                  ) : null}
-                </View>
+            {/* Calorie hero: ink card, sunset stripe, scoreboard number, tickets */}
+            <Animated.View entering={FadeInDown.duration(320)} style={styles.blockSm}>
+              <Card tone="ink" padded={false} style={styles.hero}>
+                <SunsetStripe height={8} />
+                <View style={styles.heroBody}>
+                  <View style={styles.heroTop}>
+                    <Text style={styles.overline}>Calories today</Text>
+                    {isGoalReached && !isOver ? (
+                      <View style={[styles.statusChip, { backgroundColor: colors.successFill }]}>
+                        <CheckIcon size={12} color={colors.ink} strokeWidth={3} />
+                        <Text style={styles.statusChipText}>GOAL HIT</Text>
+                      </View>
+                    ) : isOver ? (
+                      <View style={[styles.statusChip, { backgroundColor: colors.pink }]}>
+                        <Text style={styles.statusChipText}>OVER TARGET</Text>
+                      </View>
+                    ) : !showSkeleton ? (
+                      <Text style={styles.heroPct}>{Math.round(calorieProgress)}%</Text>
+                    ) : null}
+                  </View>
 
-                {showSkeleton ? (
-                  <>
-                    <Skeleton width={180} height={56} style={{ marginTop: spacing.sm }} />
-                    <Skeleton height={12} style={{ marginTop: spacing.lg }} />
-                  </>
-                ) : (
-                  <>
-                    <View
-                      style={styles.calRow}
-                      accessible
-                      accessibilityLabel={`${macroTotals.calories} of ${macroTargets.calories} calories. ${
-                        remaining >= 0 ? `${remaining} left` : `${-remaining} over`
-                      }`}
-                    >
-                      <Text style={styles.calValue}>{macroTotals.calories.toLocaleString("en-IN")}</Text>
-                      <Text style={styles.calTarget}>/ {macroTargets.calories.toLocaleString("en-IN")} kcal</Text>
-                    </View>
-                    <Bar value={calorieProgress} color={gaugeColor} height={12} />
-                    <Text style={styles.remaining}>
-                      {remaining >= 0 ? (
-                        <>
-                          <Text style={{ color: colors.textPrimary, fontFamily: fonts.semibold }}>{remaining.toLocaleString("en-IN")} kcal</Text> left
-                          {todayMeals.length > 0 ? ` · ${todayMeals.length} meal${todayMeals.length === 1 ? "" : "s"} logged` : ""}
-                        </>
-                      ) : (
-                        <>
-                          <Text style={{ color: colors.error, fontFamily: fonts.semibold }}>{(-remaining).toLocaleString("en-IN")} kcal</Text> over target
-                        </>
-                      )}
-                    </Text>
-                  </>
-                )}
-
-                <View style={styles.divider} />
-
-                <View style={styles.macroRow}>
-                  <MacroColumn label="Protein" value={macroTotals.protein} target={macroTargets.protein} color={colors.protein} />
-                  <MacroColumn label="Carbs" value={macroTotals.carbs} target={macroTargets.carbs} color={colors.carbs} />
-                  <MacroColumn label="Fats" value={macroTotals.fats} target={macroTargets.fats} color={colors.fats} />
+                  {showSkeleton ? (
+                    <>
+                      <Skeleton width={200} height={72} style={{ marginTop: spacing.sm, backgroundColor: colors.inkHigh }} />
+                      <Skeleton height={14} style={{ marginTop: spacing.lg, backgroundColor: colors.inkHigh }} />
+                    </>
+                  ) : (
+                    <>
+                      <View
+                        style={styles.calRow}
+                        accessible
+                        accessibilityLabel={`${macroTotals.calories} of ${macroTargets.calories} calories. ${
+                          remaining >= 0 ? `${remaining} left` : `${-remaining} over`
+                        }`}
+                      >
+                        <SlamNumber value={macroTotals.calories} style={styles.calValue} testID="calories-today" />
+                        <Text style={styles.calTarget}>/ {macroTargets.calories.toLocaleString("en-IN")}</Text>
+                      </View>
+                      <TicketBar value={calorieProgress / 100} color={gaugeColor} />
+                      <Text style={styles.remaining}>
+                        {remaining >= 0 ? (
+                          <>
+                            <Text style={styles.remainingStrong}>{remaining.toLocaleString("en-IN")} kcal</Text> left
+                            {todayMeals.length > 0 ? ` · ${todayMeals.length} meal${todayMeals.length === 1 ? "" : "s"} logged` : ""}
+                          </>
+                        ) : (
+                          <>
+                            <Text style={[styles.remainingStrong, { color: colors.pink }]}>{(-remaining).toLocaleString("en-IN")} kcal</Text> over target
+                          </>
+                        )}
+                      </Text>
+                    </>
+                  )}
                 </View>
               </Card>
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.delay(60).duration(320)} style={[styles.block, styles.macroRow]}>
+              <MacroCard label="Protein" value={macroTotals.protein} target={macroTargets.protein} color={colors.proteinFill} />
+              <MacroCard label="Carbs" value={macroTotals.carbs} target={macroTargets.carbs} color={colors.carbsFill} />
+              <MacroCard label="Fats" value={macroTotals.fats} target={macroTargets.fats} color={colors.fatsFill} />
             </Animated.View>
 
             {/* Level & XP */}
@@ -400,20 +402,6 @@ export default function Dashboard() {
                     <XPProgressBar currentXP={totalXp} level={currentLevel} />
                   </View>
                 </View>
-                <View style={styles.chipsRow}>
-                  <View style={styles.statChip}>
-                    <FlameIcon size={14} color={colors.streak} />
-                    <Text style={styles.statChipText}>
-                      {currentStreak} day streak
-                    </Text>
-                  </View>
-                  <View style={styles.statChip}>
-                    <SnowflakeIcon size={14} color={colors.freeze} />
-                    <Text style={styles.statChipText}>
-                      {streakFreezeCount} freeze{streakFreezeCount === 1 ? "" : "s"}
-                    </Text>
-                  </View>
-                </View>
               </Card>
             </Animated.View>
 
@@ -432,7 +420,7 @@ export default function Dashboard() {
               ) : todayMeals.length === 0 ? (
                 <Card style={styles.emptyCard}>
                   <View style={styles.emptyIcon}>
-                    <UtensilsIcon size={24} color={colors.primary} />
+                    <UtensilsIcon size={24} color={colors.ink} />
                   </View>
                   <Text style={styles.emptyTitle}>Nothing on the plate yet</Text>
                   <Text style={styles.emptyText}>Log your first meal to start today's streak and earn XP.</Text>
@@ -548,44 +536,47 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollView: { flex: 1 },
   scrollContent: { paddingHorizontal: gutter, paddingBottom: spacing.xxxl },
-  header: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.xl },
+  header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   headerText: { flex: 1 },
-  date: { ...type.overline, color: colors.textTertiary, textTransform: "uppercase" },
-  greeting: { ...type.title1, color: colors.textPrimary, marginTop: 2 },
-  gymLogo: { width: 36, height: 36, borderRadius: 10 },
+  date: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase" },
+  greeting: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: 0.2, textTransform: "uppercase", color: colors.textPrimary, marginTop: 4 },
+  greetingNarrow: { fontSize: 32, lineHeight: 38 },
+  gymLogo: { width: 40, height: 40, borderRadius: 10, marginTop: 20 },
   streakPill: {
-    flexDirection: "row",
+    width: 56,
+    height: 56,
+    marginTop: 20,
     alignItems: "center",
-    gap: 6,
-    minHeight: 44,
-    paddingHorizontal: spacing.md + 2,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: colors.border,
+    justifyContent: "center",
+    borderRadius: 14,
+    backgroundColor: colors.primary,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.ink,
   },
-  streakText: { fontFamily: fonts.display, fontSize: 20, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
+  band: { marginBottom: spacing.lg },
   block: { marginBottom: spacing.xl },
-  hero: { padding: spacing.xl - 2 },
+  blockSm: { marginBottom: spacing.md },
+  hero: { overflow: "hidden" },
+  heroBody: { padding: spacing.lg + 2, paddingTop: spacing.lg },
   heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 24 },
-  overline: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase" },
-  statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  statusChipText: { ...type.caption, fontFamily: fonts.bold },
+  overline: { ...type.overline, color: colors.sun, textTransform: "uppercase" },
+  heroPct: { ...type.overline, color: colors.onInk },
+  statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
+  statusChipText: { ...type.caption, fontFamily: fonts.heavy, color: colors.ink, letterSpacing: 0.8 },
   calRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.md },
-  calValue: { ...type.hero, fontSize: 64, lineHeight: 68, color: colors.textPrimary },
-  calTarget: { ...type.headline, color: colors.textTertiary },
-  remaining: { ...type.subhead, color: colors.textSecondary, marginTop: spacing.md },
-  divider: { height: 1, backgroundColor: colors.divider, marginVertical: spacing.lg + 2 },
-  macroRow: { flexDirection: "row", gap: spacing.lg },
-  macroCol: { flex: 1, gap: 6 },
-  macroLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  macroDot: { width: 8, height: 8, borderRadius: 4 },
-  macroLabel: { ...type.caption, color: colors.textSecondary },
-  macroValue: { ...type.stat, color: colors.textPrimary },
-  macroTarget: { ...type.footnote, color: colors.textTertiary },
+  calValue: { fontFamily: fonts.display, fontSize: 80, lineHeight: 92, color: colors.onInk, fontVariant: ["tabular-nums"] },
+  calTarget: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.onInkMuted },
+  remaining: { ...type.subhead, color: colors.onInkMuted, marginTop: spacing.md },
+  remainingStrong: { color: colors.onInk, fontFamily: fonts.bold },
+  macroRow: { flexDirection: "row", gap: spacing.sm },
+  macroCard: { ...card, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 4 },
+  macroLabel: { ...type.overline, fontSize: 11, color: colors.textSecondary, textTransform: "uppercase" },
+  macroValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
+  macroTarget: { fontFamily: fonts.heavy, fontSize: 11, lineHeight: 14, letterSpacing: 0.4, color: colors.textTertiary, marginBottom: 4 },
   levelRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
   levelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
-  levelTitle: { ...type.title3, color: colors.textPrimary },
+  levelTitle: { ...type.title2, color: colors.textPrimary },
   chipsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
   statChip: {
     flexDirection: "row",
@@ -601,19 +592,21 @@ const styles = StyleSheet.create({
   emptyIcon: {
     width: 52,
     height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.primarySoft,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    backgroundColor: colors.sun,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.md,
   },
-  emptyTitle: { ...type.title3, color: colors.textPrimary },
+  emptyTitle: { ...type.title2, color: colors.textPrimary },
   emptyText: { ...type.subhead, color: colors.textSecondary, textAlign: "center", marginTop: 4, maxWidth: 280 },
   mealRow: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingRight: spacing.xs, minHeight: 68, gap: spacing.sm },
   mealText: { flex: 1 },
   mealName: { ...type.headline, color: colors.textPrimary },
   mealMeta: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
-  mealKcal: { ...type.statSmall, color: colors.textPrimary },
+  mealKcal: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   mealKcalUnit: { ...type.caption, color: colors.textTertiary },
   mealDivider: { height: 1, backgroundColor: colors.divider, marginLeft: spacing.lg },
   xpGainContainer: { position: "absolute", top: 120, left: 0, right: 0, alignItems: "center" },

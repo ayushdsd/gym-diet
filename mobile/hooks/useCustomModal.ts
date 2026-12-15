@@ -13,6 +13,8 @@ export type ModalConfig = {
   confirmText?: string;
   cancelText?: string;
   type?: 'default' | 'destructive';
+  /** Show the LOGGED stamp + plate load hero (after a meal is saved) */
+  celebrate?: { xp?: number };
   onConfirm?: () => void | Promise<void>;
   onCancel?: () => void;
 };

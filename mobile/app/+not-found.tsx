@@ -20,7 +20,7 @@ export default function NotFoundScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: "center", justifyContent: "center", padding: gutter, backgroundColor: colors.background },
-  code: { ...type.hero, fontSize: 96, lineHeight: 100, color: colors.primary },
+  code: { ...type.hero, fontSize: 96, lineHeight: 100, color: colors.primaryText },
   title: { ...type.title2, color: colors.textPrimary, textAlign: "center" },
   text: { ...type.body, color: colors.textSecondary, textAlign: "center", marginTop: spacing.sm },
 });

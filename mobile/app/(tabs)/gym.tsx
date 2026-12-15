@@ -160,7 +160,7 @@ export default function GymScreen() {
           <SectionHeader title="Trainer tip of the day" />
           <Card style={styles.tipCard}>
             <View style={styles.tipIcon}>
-              <LightbulbIcon size={20} color={colors.primary} />
+              <LightbulbIcon size={20} color={colors.primaryText} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.tipText}>

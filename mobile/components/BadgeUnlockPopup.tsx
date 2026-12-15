@@ -26,8 +26,8 @@ export const BadgeUnlockPopup: React.FC<BadgeUnlockPopupProps> = ({ title, descr
   useEffect(() => {
     haptics.success();
     opacity.value = withTiming(1, { duration: 240 });
-    scale.value = withSpring(1, { damping: 14, stiffness: 180 });
-    iconScale.value = withDelay(180, withSpring(1, { damping: 9, stiffness: 160 }));
+    scale.value = withSpring(1, { damping: 24, stiffness: 420 });
+    iconScale.value = withDelay(160, withSpring(1, { damping: 22, stiffness: 460 }));
     const timeout = setTimeout(close, 3000);
     return () => clearTimeout(timeout);
   }, []);
@@ -62,22 +62,23 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 340,
     alignItems: "center",
-    backgroundColor: colors.surfaceRaised,
+    backgroundColor: colors.ink,
     borderRadius: borderRadius.xl,
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
     padding: spacing.xl,
+    overflow: "hidden",
   },
-  kicker: { ...type.overline, color: colors.primary },
+  kicker: { ...type.overline, color: colors.sun },
   iconCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
+    width: 104,
+    height: 104,
+    borderRadius: 24,
+    borderWidth: 3,
+    borderColor: colors.onInk,
     backgroundColor: colors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginVertical: spacing.xl,
   },
-  title: { ...type.title1, color: colors.textPrimary, textAlign: "center", textTransform: "uppercase" },
-  description: { ...type.body, color: colors.textSecondary, textAlign: "center", marginTop: spacing.xs },
+  title: { ...type.title1, color: colors.onInk, textAlign: "center", textTransform: "uppercase" },
+  description: { ...type.body, color: colors.onInkMuted, textAlign: "center", marginTop: spacing.xs },
 });

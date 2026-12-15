@@ -55,10 +55,10 @@ export function ErrorState({ title = "Couldn't load this", message, onAction, ac
 
 /** Inline banner for form or request errors. */
 export function InlineBanner({ message, tone = 'error', style }: { message: string; tone?: 'error' | 'info' | 'success'; style?: StyleProp<ViewStyle> }) {
-  const c = tone === 'error' ? colors.error : tone === 'success' ? colors.success : colors.primary;
+  const c = tone === 'error' ? colors.error : tone === 'success' ? colors.success : colors.primaryText;
   const bg = tone === 'error' ? colors.errorSoft : tone === 'success' ? colors.successSoft : colors.primarySoft;
   return (
-    <View style={[styles.banner, { backgroundColor: bg, borderColor: c + '55' }, style]} accessibilityLiveRegion="polite" accessibilityRole="alert">
+    <View style={[styles.banner, { backgroundColor: bg, borderColor: c }, style]} accessibilityLiveRegion="polite" accessibilityRole="alert">
       <AlertCircleIcon size={18} color={c} />
       <Text style={[styles.bannerText, { color: tone === 'error' ? colors.textPrimary : colors.textPrimary }]}>{message}</Text>
     </View>
@@ -71,13 +71,15 @@ const styles = StyleSheet.create({
   iconWrap: {
     width: 56,
     height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.surfaceRaised,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: colors.ink,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
-  title: { ...type.title3, color: colors.textPrimary, textAlign: 'center' },
+  title: { ...type.title2, color: colors.textPrimary, textAlign: 'center' },
   message: { ...type.subhead, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xs, maxWidth: 300 },
   action: { marginTop: spacing.lg, alignSelf: 'center' },
   banner: {
@@ -86,7 +88,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.md,
     borderRadius: borderRadius.md,
-    borderWidth: 1,
+    borderWidth: 2,
   },
   bannerText: { ...type.subhead, flex: 1 },
 });

@@ -53,11 +53,11 @@ export const XPProgressBar: React.FC<XPProgressBarProps> = React.memo(({ current
 
 const styles = StyleSheet.create({
   container: { width: "100%" },
-  labelRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: spacing.sm },
+  labelRow: { flexDirection: "row", flexWrap: "wrap", columnGap: spacing.sm, justifyContent: "space-between", alignItems: "baseline", marginBottom: spacing.sm },
   xpText: {},
   currentXP: { ...type.statSmall, color: colors.textPrimary },
   targetXP: { ...type.footnote, color: colors.textTertiary },
   toGo: { ...type.caption, color: colors.textSecondary },
-  track: { height: 8, backgroundColor: colors.track, borderRadius: borderRadius.full, overflow: "hidden" },
-  fill: { height: "100%", backgroundColor: colors.xp, borderRadius: borderRadius.full },
+  track: { height: 12, backgroundColor: colors.track, borderRadius: 4, overflow: "hidden" },
+  fill: { height: "100%", backgroundColor: colors.xp, borderRadius: 4 },
 });

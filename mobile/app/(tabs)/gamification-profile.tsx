@@ -9,6 +9,7 @@ import { BadgeGrid } from "../../components/BadgeGrid";
 import { XPHistoryChart } from "../../components/XPHistoryChart";
 import { AnimatedCounter } from "../../components/AnimatedCounter";
 import { useGamification } from "../../store/useGamification";
+import { SunsetStripe, TicketBar } from "../../components/power/Power";
 import { colors, spacing, type, gutter, fonts } from "../../constants/theme";
 import { Card, EmptyState, ScreenHeader, SectionHeader, Skeleton } from "../../components/ui";
 
@@ -82,19 +83,23 @@ export default function GamificationProfileScreen() {
       >
         {/* Level */}
         <Animated.View entering={FadeInDown.duration(380)}>
-          <Card style={styles.levelCard}>
-            <View style={styles.levelHeader}>
-              <LevelBadge level={currentLevel} size={84} animated={false} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.levelTitle}>Level {currentLevel}</Text>
-                <View style={styles.xpRow}>
-                  <AnimatedCounter value={totalXp} style={styles.xpValue} />
-                  <Text style={styles.xpLabel}> total XP</Text>
+          <Card tone="ink" padded={false} style={styles.levelCard}>
+            <SunsetStripe height={8} />
+            <View style={styles.levelBody} accessible accessibilityLabel={`Level ${currentLevel}. ${totalXp} XP, ${xpToNextLevel} to level ${currentLevel + 1}`}>
+              <View style={styles.levelHeader}>
+                <Text style={styles.levelNum}>{String(currentLevel).padStart(2, "0")}</Text>
+                <View style={{ flex: 1, paddingBottom: 10 }}>
+                  <Text style={styles.levelTitle}>Level {currentLevel}</Text>
+                  <Text style={styles.levelSub}>
+                    {xpToNextLevel.toLocaleString("en-IN")} XP to level {currentLevel + 1}
+                  </Text>
                 </View>
               </View>
-            </View>
-            <View style={{ marginTop: spacing.lg }}>
-              <XPProgressBar currentXP={totalXp} xpToNextLevel={xpToNextLevel} />
+              <TicketBar value={totalXp / Math.max(1, totalXp + xpToNextLevel)} count={18} height={22} style={{ marginTop: spacing.lg }} />
+              <View style={styles.levelFoot}>
+                <AnimatedCounter value={totalXp} style={styles.xpValue} />
+                <Text style={styles.xpLabel}>{(totalXp + xpToNextLevel).toLocaleString("en-IN")} XP</Text>
+              </View>
             </View>
           </Card>
         </Animated.View>
@@ -156,16 +161,19 @@ function StreakTile({ icon, value, label, unit }: { icon: React.ReactNode; value
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   scrollContent: { paddingHorizontal: gutter, paddingTop: spacing.sm, paddingBottom: spacing.xxxl },
-  levelCard: { padding: spacing.xl - 2 },
-  levelHeader: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  levelTitle: { ...type.title1, color: colors.textPrimary, textTransform: "uppercase" },
-  xpRow: { flexDirection: "row", alignItems: "baseline" },
-  xpValue: { fontFamily: fonts.display, fontSize: 24, color: colors.primary, fontVariant: ["tabular-nums"] },
-  xpLabel: { ...type.footnote, color: colors.textTertiary },
+  levelCard: { overflow: "hidden" },
+  levelBody: { padding: spacing.lg + 2 },
+  levelHeader: { flexDirection: "row", alignItems: "flex-end", gap: spacing.md },
+  levelNum: { fontFamily: fonts.display, fontSize: 104, lineHeight: 118, color: colors.onInk, fontVariant: ["tabular-nums"] },
+  levelTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: colors.primary, textTransform: "uppercase" },
+  levelSub: { ...type.footnote, color: colors.onInkMuted },
+  levelFoot: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginTop: spacing.sm },
+  xpValue: { fontFamily: fonts.heavy, fontSize: 13, color: colors.onInkMuted, fontVariant: ["tabular-nums"] },
+  xpLabel: { fontFamily: fonts.heavy, fontSize: 13, color: colors.onInkMuted },
   section: { marginTop: spacing.xl },
   streakRow: { flexDirection: "row", gap: spacing.sm + 2 },
   streakTile: { flex: 1, padding: spacing.lg, gap: 6 },
-  streakValue: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
+  streakValue: { fontFamily: fonts.display, fontSize: 40, lineHeight: 50, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   streakLabel: { ...type.footnote, color: colors.textSecondary },
   hint: { ...type.footnote, color: colors.textTertiary, marginTop: spacing.md },
 });
