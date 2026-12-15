@@ -23,7 +23,10 @@ export default function FindGym() {
     (async () => {
       const p = await useProfile.getState().load();
       try {
-        setGyms(await apiService.getGyms(p?.gym?.location));
+        // Gyms in the member's area first, topped up with the rest so there is always a choice
+        const near = await apiService.getGyms(p?.gym?.location);
+        const all = near.length < 3 ? await apiService.getGyms().catch(() => []) : [];
+        setGyms([...near, ...all.filter((g) => !near.some((n) => n.id === g.id))]);
       } catch {
         try {
           setGyms(await apiService.getGyms());

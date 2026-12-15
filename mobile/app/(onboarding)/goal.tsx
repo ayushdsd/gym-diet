@@ -12,7 +12,7 @@ export default function Goal() {
       title="What are you training for?"
       sub="We set your protein target from this. Change it anytime."
       ctaDisabled={!goal}
-      onCta={() => router.push("/(onboarding)/gym")}
+      onCta={() => router.push("/(onboarding)/pick-gym")}
     >
       <GoalTiles value={goal} onChange={(g) => useOnboarding.getState().set({ goalType: g, proteinTarget: null })} />
     </OnbShell>

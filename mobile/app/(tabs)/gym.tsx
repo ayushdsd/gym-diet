@@ -180,7 +180,7 @@ const s = StyleSheet.create({
   podium: { flexDirection: "row", alignItems: "flex-end", gap: 8, borderBottomWidth: 2, borderBottomColor: colors.line },
   podCol: { flex: 1, alignItems: "center", gap: 6 },
   podName: { fontFamily: fonts.bold, fontSize: 14, color: colors.text },
-  podBlock: { alignSelf: "stretch", borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: palette.ink, overflow: "hidden", alignItems: "center" },
+  podBlock: { alignSelf: "stretch", borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: colors.hero, overflow: "hidden", alignItems: "center" },
   podRank: { fontFamily: fonts.display, fontSize: 44, lineHeight: 50, marginTop: 4 },
   podPts: { fontFamily: fonts.bold, fontSize: 13, color: palette.chalk },
   row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14 },

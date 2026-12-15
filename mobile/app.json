@@ -73,8 +73,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo.",
-          "recordAudioAndroid": false
+          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo."
         }
       ],
       [
@@ -82,7 +81,7 @@
         {
           "photosPermission": "Allow AI Diet Tracker to open your photos so you can log a meal or add a gym photo to a share card.",
           "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo.",
-          "microphonePermission": false
+          "microphonePermission": "Allow AI Diet Tracker to use the microphone so you can say what you ate."
         }
       ],
       [
@@ -95,7 +94,8 @@
             "photo"
           ]
         }
-      ]
+      ],
+      "expo-asset"
     ],
     "extra": {
       "router": {

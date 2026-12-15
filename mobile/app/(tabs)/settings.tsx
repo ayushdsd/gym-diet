@@ -93,7 +93,7 @@ export default function Settings() {
         <Card>
           <Overline size={12}>Your name</Overline>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            <TextInput value={name} onChangeText={setName} maxLength={40} style={[fieldStyle, { flex: 1 }]} accessibilityLabel="Your name" />
+            <TextInput value={name} onChangeText={setName} maxLength={40} style={[fieldStyle, { flex: 1, minWidth: 0 }]} accessibilityLabel="Your name" />
             <IconBtn name="check" label="Save name" size={56} bg={colors.primary} fg="#0D0B09" onPress={() => update({ display_name: name }, "Name saved.")} />
           </View>
         </Card>
