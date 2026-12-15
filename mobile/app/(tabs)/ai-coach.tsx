@@ -64,7 +64,7 @@ export default function AICoach() {
       icon: <ChartIcon size={20} color={colors.primaryText} />,
       action: () => {
         haptics.light();
-        router.push("/(tabs)/monthly-progress");
+        router.push("/(tabs)/progress");
       },
     },
     {
@@ -217,7 +217,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
   },
   promptText: { ...type.footnote, color: colors.textPrimary },
   section: { marginTop: spacing.xl },
@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
     padding: spacing.lg,
   },
   statLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
   },
   tipText: { ...type.subhead, color: colors.textSecondary, flex: 1 },
 });

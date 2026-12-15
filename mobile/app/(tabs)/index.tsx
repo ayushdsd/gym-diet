@@ -1,613 +1,443 @@
-import { FlameIcon, SnowflakeIcon, UtensilsIcon, TrashIcon, ChevronRightIcon, CheckIcon, PlusIcon } from "../../components/icons/icons";
-import { View, Text, ScrollView, RefreshControl, StyleSheet, Image, Pressable, useWindowDimensions } from "react-native";
+/**
+ * Today: the bento. Protein is the hero number; calories are a neutral guide.
+ */
+import React, { useCallback, useEffect, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown, FadeOutLeft, LinearTransition, useSharedValue, useAnimatedStyle, withTiming, Easing } from "react-native-reanimated";
-import { useState, useEffect } from "react";
-import { useRouter } from "expo-router";
-import { XPProgressBar } from "../../components/XPProgressBar";
-import { ConfettiAnimation } from "../../components/ConfettiAnimation";
-import { LevelBadge } from "../../components/LevelBadge";
-import { XPGainAnimation } from "../../components/XPGainAnimation";
-import { BadgeUnlockPopup } from "../../components/BadgeUnlockPopup";
-import { MonthlyGoalPreview } from "../../components/MonthlyGoalPreview";
-import { CustomModal } from "../../components/CustomModal";
-import { useCustomModal } from "../../hooks/useCustomModal";
-import { useXPAnimation } from "../../hooks/useXPAnimation";
-import { useMonthlyGoalTracker } from "../../hooks/useMonthlyGoalTracker";
-import { apiService } from "../../services/api";
+import { useFocusEffect, useRouter } from "expo-router";
+import { colors, fonts, isDark, palette } from "../../constants/theme";
+import { apiService, Board, Checkin, FoodStyle, RecentMeal, StreakSummary } from "../../services/api";
 import { ensureMealReminders } from "../../services/notificationService";
-import { MEAL_TYPE_LABELS } from "../../utils/meals";
-import { useAuth } from "../../store/useAuth";
 import { useMeals } from "../../store/useMeals";
-import { useGamification } from "../../store/useGamification";
-import { useGym } from "../../store/useGym";
+import { firstName, useProfile } from "../../store/useProfile";
 import { useUI } from "../../store/useUI";
 import { haptics } from "../../utils/haptics";
-import { colors, spacing, borderRadius, type, gutter, fonts, card } from "../../constants/theme";
-import { Button, Card, ErrorState, IconButton, SectionHeader, Skeleton } from "../../components/ui";
-import { ScaleTouchable } from "../../components/ScaleTouchable";
-import { SlamNumber, StreakBand, SunsetStripe, TicketBar } from "../../components/power/Power";
+import { applyMealSaved } from "../../utils/mealSaved";
+import { dayLabel, mealLabel, mealTypeNow, nextMeal, to12h } from "../../utils/mealTimes";
+import { Ic, IcName } from "../../components/launch/Ic";
+import { Card, Chip, Hero, Overline, Ring } from "../../components/launch/Kit";
+import { SlamNumber } from "../../components/power/Power";
+import { LoggedToast } from "../../components/log/LoggedToast";
+import { mealTitle } from "../../components/log/useSaveMeal";
+import { ErrorState, Skeleton } from "../../components/ui";
 
-const DEFAULT_MACRO_TARGETS = {
-  protein: 150,
-  carbs: 250,
-  fats: 60,
-  calories: 2000,
+const IDEAS: Record<FoodStyle | "default", [string, string]> = {
+  veg: ["A paneer roll or 2 katori dal gets you there.", "A glass of milk or a katori of curd does it."],
+  jain: ["Paneer bhurji or 2 katori moong dal gets you there.", "A glass of milk or a katori of curd does it."],
+  egg: ["A paneer roll or 2 eggs + dal gets you there.", "One glass of milk or 2 eggs does it."],
+  nonveg: ["A chicken roll or 2 eggs + dal gets you there.", "One glass of milk or 2 eggs does it."],
+  default: ["A paneer roll or 2 eggs + dal gets you there.", "One glass of milk or 2 eggs does it."],
 };
 
-const pct = (v: number, t: number) => (t > 0 ? (v / t) * 100 : 0);
+export function proteinLine(protein: number, target: number, style: FoodStyle | null | undefined): string {
+  const left = Math.max(0, target - protein);
+  if (left === 0) return "Target hit. Anything more is a bonus.";
+  const ideas = IDEAS[style || "default"];
+  return `${left} g to go. ${left > 20 ? ideas[0] : ideas[1]}`;
+}
 
 function formatTime(iso: string) {
-  try {
-    const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z");
-    return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  } catch {
-    return "";
-  }
+  const d = new Date(iso.endsWith("Z") || iso.includes("+") ? iso : iso + "Z");
+  return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** Animated horizontal fill used by the calorie gauge and macro bars. */
-function Bar({ value, color, height = 8 }: { value: number; color: string; height?: number }) {
-  const w = useSharedValue(0);
-  useEffect(() => {
-    w.value = withTiming(Math.max(0, Math.min(100, value)), { duration: 800, easing: Easing.out(Easing.exp) });
-  }, [value]);
-  const s = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+function SmallTile({
+  icon,
+  label,
+  value,
+  sub,
+  bg,
+  fg,
+  onPress,
+  onLongPress,
+  a11y,
+  hint,
+  testID,
+}: {
+  icon: IcName;
+  label: string;
+  value: string;
+  sub: string;
+  bg?: string;
+  fg?: string;
+  onPress?: () => void;
+  onLongPress?: () => void;
+  a11y: string;
+  hint?: string;
+  testID?: string;
+}) {
+  const c = fg || colors.text;
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: colors.track, overflow: "hidden" }}>
-      <Animated.View style={[{ height: "100%", borderRadius: height, backgroundColor: color }, s]} />
-    </View>
-  );
-}
-
-function MacroCard({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
-  const p = pct(value, target);
-  return (
-    <View style={styles.macroCard} accessible accessibilityLabel={`${label}: ${value} of ${target} grams`}>
-      <Text style={styles.macroLabel}>{label}</Text>
-      <Text style={styles.macroValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      accessibilityHint={hint}
+      onPress={onPress}
+      onLongPress={onLongPress}
+      style={({ pressed }) => [s.small, { backgroundColor: bg || colors.surface }, pressed ? s.pressed : null]}
+    >
+      <View style={s.smallHead}>
+        <Ic name={icon} color={c} size={18} sw={2.4} />
+        <Overline color={c} size={12}>
+          {label}
+        </Overline>
+      </View>
+      <Text style={[s.smallVal, { color: c }]} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Text>
-      <Text style={styles.macroTarget} numberOfLines={1}>OF {target}G</Text>
-      <Bar value={p} color={color} height={6} />
-    </View>
+      <Text style={[s.smallSub, { color: c }]} numberOfLines={1}>
+        {sub}
+      </Text>
+    </Pressable>
   );
 }
-export default function Dashboard() {
+
+export default function Today() {
   const router = useRouter();
-  const token = useAuth((s) => s.token);
-  const { macroTotals, setMacroTotals, todayMeals, setTodayMeals, deleteMeal } = useMeals();
-  const openMealSheet = useUI((s) => s.setMealSheetOpen);
-
-  const { totalXp, currentLevel, currentStreak, streakFreezeCount, fetchGamificationData } = useGamification();
-
-  const [refreshing, setRefreshing] = useState(false);
+  const { height: H, width: W } = useWindowDimensions();
+  const profile = useProfile((p) => p.profile);
+  const todayMeals = useMeals((m) => m.todayMeals);
+  const totals = useMeals((m) => m.macroTotals);
+  const version = useUI((u) => u.dataVersion);
+  const [streak, setStreak] = useState<StreakSummary | null>(null);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [checkin, setCheckin] = useState<Checkin | null>(null);
+  const [recent, setRecent] = useState<RecentMeal[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState(false);
-  const [progress, setProgress] = useState({ total_xp: 0, level: 0, streak_days: 0 });
-  const [showConfetti, setShowConfetti] = useState(false);
-  const [macroTargets, setMacroTargets] = useState(DEFAULT_MACRO_TARGETS);
-  const { xpGain, badgeUnlock, triggerXPGain, clearXPGain, clearBadgeUnlock, checkForBadgeUnlock } = useXPAnimation();
+  const [error, setError] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [repeating, setRepeating] = useState<number | null>(null);
 
-  const { monthlyGoals, loading: loadingMonthly, refresh: refreshMonthlyGoals } = useMonthlyGoalTracker(token);
-  const [userName, setUserName] = useState("");
-  const { gymData, setGymData } = useGym();
-
-  // Custom modal for delete confirmation
-  const deleteModal = useCustomModal();
-
-  useEffect(() => {
-    const loadUserName = async () => {
-      try {
-        if (token) {
-          apiService.setToken(token);
-          const profile = await apiService.getUserProfile();
-          const name = profile.email?.split("@")[0] || "";
-          setUserName(name);
-
-          // Load gym data
-          if (profile.gym && !gymData) {
-            setGymData({
-              id: profile.gym.id,
-              name: profile.gym.name,
-              location: profile.gym.location,
-              logo_url: profile.gym.logo_url,
-              primary_color: profile.gym.primary_color,
-              description: profile.gym.description,
-            });
-          }
-        }
-      } catch (error) {
-        console.error("Failed to load user name:", error);
-      }
-    };
-    loadUserName();
-  }, [token]);
-
-  const loadData = async (isRefresh = false) => {
+  const load = useCallback(async () => {
     try {
-      if (token) {
-        apiService.setToken(token);
-        const [dailyData, progressData, targetsData, mealsData] = await Promise.all([
-          apiService.getDailyTotals(),
-          apiService.getUserProgress(),
-          apiService.getUserTargets(),
-          fetch(`${apiService.baseUrl}/meals/today`, {
-            headers: { Authorization: `Bearer ${token}` },
-          }).then((res) => res.json()),
-        ]);
-
-        if (isRefresh && progress.total_xp > 0) {
-          const xpDiff = progressData.total_xp - progress.total_xp;
-          if (xpDiff > 0) {
-            triggerXPGain(xpDiff);
-            haptics.success();
-          }
-
-          checkForBadgeUnlock(progress.level, progressData.level, progressData.streak_days);
-        }
-
-        setMacroTotals(dailyData.totals);
-        setTodayMeals(Array.isArray(mealsData) ? mealsData : []);
-        setProgress(progressData);
-        setMacroTargets(targetsData);
-        useMeals.getState().setCalorieTarget(targetsData.calories);
-        setLoadError(false);
-        setLoaded(true);
-
-        // Rebuild meal reminders from today's meals (skips meals already logged)
-        ensureMealReminders(targetsData.protein).catch(() => {});
-
-        // Same rule as the server's daily goal: protein >= 90%, calories within 10%
-        const allMacrosHit =
-          dailyData.totals.protein >= targetsData.protein * 0.9 &&
-          Math.abs(dailyData.totals.calories - targetsData.calories) <= targetsData.calories * 0.1;
-
-        if (allMacrosHit && !showConfetti) {
-          setShowConfetti(true);
-          haptics.success();
-          setTimeout(() => setShowConfetti(false), 3000);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load dashboard data:", error);
-      setLoadError(true);
+      const [p] = await Promise.all([
+        useProfile.getState().load(),
+        useMeals.getState().refreshToday(),
+        apiService.getStreak().then(setStreak).catch(() => {}),
+        apiService.getBoard().then(setBoard).catch(() => {}),
+        apiService.getCheckin().then(setCheckin).catch(() => {}),
+        apiService.getRecentMeals().then((r) => setRecent(r.recent || [])).catch(() => {}),
+      ]);
+      if (!p) throw new Error("profile");
+      useMeals.getState().setCalorieTarget(p.targets.calories);
+      setError(false);
+      ensureMealReminders(p.targets.protein).catch(() => {});
+    } catch {
+      setError(!useProfile.getState().profile);
+    } finally {
+      setLoaded(true);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadData();
-    if (token) {
-      fetchGamificationData();
-    }
-  }, [token]);
+    load();
+  }, [version]);
+  useFocusEffect(
+    useCallback(() => {
+      if (loaded) load();
+    }, [loaded])
+  );
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([loadData(true), refreshMonthlyGoals(), fetchGamificationData()]);
+    await load();
     setRefreshing(false);
   };
 
-  const handleDeleteMeal = async (mealId: number, name: string) => {
-    deleteModal.showModal({
-      title: "Delete this meal?",
-      message: `"${name}" will be removed from today, along with the XP it earned.`,
-      confirmText: "Delete",
-      cancelText: "Keep it",
-      type: "destructive",
-      onConfirm: async () => {
-        try {
-          if (token) {
-            apiService.setToken(token);
-            const response = await fetch(`${apiService.baseUrl}/meals/${mealId}`, {
-              method: "DELETE",
-              headers: { Authorization: `Bearer ${token}` },
-            });
-
-            if (response.ok) {
-              const data = await response.json();
-
-              // Update Zustand store with new XP values
-              if (data.xp_removed > 0) {
-                useGamification.setState({
-                  totalXp: data.new_total_xp,
-                  currentLevel: data.new_level,
-                });
-              }
-
-              // Remove meal from local state
-              deleteMeal(mealId);
-
-              // Reload data to update totals
-              await loadData();
-
-              haptics.success();
-            } else {
-              throw new Error("delete_failed");
-            }
-          }
-        } catch (error) {
-          console.error("Failed to delete meal:", error);
-          deleteModal.showModal({
-            title: "Couldn't delete",
-            message: "Something went wrong deleting that meal. Check your connection and try again.",
-            confirmText: "OK",
-            cancelText: "",
-            type: "default",
-            onConfirm: () => {},
-          });
-        }
-      },
-    });
+  const addWater = async (delta: number) => {
+    if (!checkin) return;
+    const next = Math.max(0, Math.min(30, checkin.water_glasses + delta));
+    haptics.light();
+    setCheckin({ ...checkin, water_glasses: next });
+    try {
+      setCheckin(await apiService.updateCheckin({ water_glasses: next }));
+    } catch {
+      setCheckin(checkin);
+    }
   };
 
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
+  const repeat = async (m: RecentMeal) => {
+    setRepeating(m.id);
+    try {
+      const type = mealTypeNow(profile?.meal_times);
+      const res = await apiService.repeatMeal(m.id, { meal_type: type });
+      haptics.success();
+      await applyMealSaved(res);
+      useUI.getState().bump();
+      useUI.getState().showToast({
+        meal: res.meal,
+        title: mealTitle(type, res.meal.items || [], res.meal.description),
+        protein: res.meal.protein,
+        xp: res.gamification?.xp_awarded || 0,
+        gamification: res.gamification,
+      });
+    } catch {
+      haptics.error();
+    } finally {
+      setRepeating(null);
+    }
   };
 
-  const dateLabel = new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "short" });
+  if (!profile && !loaded) {
+    return (
+      <SafeAreaView style={s.screen} edges={["top"]}>
+        <View style={{ padding: 16, gap: 12 }}>
+          <Skeleton height={60} />
+          <Skeleton height={190} radius={20} />
+          <Skeleton height={140} radius={16} />
+          <Skeleton height={110} radius={16} />
+        </View>
+      </SafeAreaView>
+    );
+  }
+  if (!profile) {
+    return (
+      <SafeAreaView style={s.screen} edges={["top"]}>
+        <ErrorState offline message="Pull down or tap to try again. The server may be waking up." onAction={load} />
+      </SafeAreaView>
+    );
+  }
 
-  // Progress
-  const calorieProgress = pct(macroTotals.calories, macroTargets.calories);
-  const isGoalReached = calorieProgress >= 90;
-  const isOver = calorieProgress > 110;
-  const remaining = macroTargets.calories - macroTotals.calories;
-  const gaugeColor = isOver ? colors.pink : isGoalReached ? colors.successFill : colors.primary;
-
-  const gymLogo = gymData?.logo_url;
-  const narrow = useWindowDimensions().width < 380;
-  const showSkeleton = !loaded && !loadError;
+  const target = profile.targets.protein || 1;
+  const protein = totals.protein;
+  const pct = Math.round((protein / target) * 100);
+  const kcalTarget = profile.targets.calories || 1;
+  const kcalLeft = kcalTarget - totals.calories;
+  const big = W >= 400 ? 80 : 72;
+  const ringSize = W >= 400 ? 124 : 112;
+  const days = streak?.current_streak ?? 0;
+  const ticks = days > 0 ? ((days - 1) % 7) + 1 : 0;
+  const next = nextMeal(profile.meal_times);
+  const me = board?.me;
+  const gap = H < 900 ? 12 : 16;
+  const onVio = colors.onViolet;
+  const repeatable = recent.slice(0, 3);
 
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.primary}
-            colors={[colors.primary]}
-            progressBackgroundColor={colors.surfaceRaised}
-          />
-        }
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 16, paddingBottom: 120, gap }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerText}>
-            <Text style={styles.date}>
-              {dateLabel}
-              {currentLevel ? ` · Level ${currentLevel}` : ""}
-            </Text>
-            <Text style={[styles.greeting, narrow && styles.greetingNarrow]} numberOfLines={2} accessibilityRole="header">
-              {getGreeting()}
-              {userName ? `,\n${userName.length > 14 ? userName.slice(0, 13) + "…" : userName}` : ""}
+        <View style={s.head}>
+          <View style={{ flex: 1 }}>
+            <Overline>{dayLabel()}</Overline>
+            <Text accessibilityRole="header" style={s.hello} numberOfLines={2}>
+              Let&apos;s go, {firstName(profile)}
             </Text>
           </View>
-          {gymLogo ? <Image source={{ uri: gymLogo }} style={styles.gymLogo} resizeMode="contain" /> : null}
-          <ScaleTouchable
-            onPress={() => {
-              haptics.light();
-              router.push("/(tabs)/gamification-profile");
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={`${currentStreak} day streak. Open your progress`}
-            style={styles.streakPill}
-          >
-            <FlameIcon size={26} color={colors.ink} filled={currentStreak > 0} />
-          </ScaleTouchable>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Level ${profile.level}, open profile`} onPress={() => router.push("/(tabs)/you")} style={s.lvl} testID="level-pill">
+            <View style={s.lvlAv}>
+              <Text style={[s.lvlAvText, { color: onVio }]}>{(profile.initials || "A").slice(0, 1)}</Text>
+            </View>
+            <Text style={s.lvlText}>LV {profile.level}</Text>
+          </Pressable>
         </View>
 
-        <StreakBand days={currentStreak} freezes={streakFreezeCount} style={styles.band} />
+        <Hero pad={16}>
+          <View style={s.rowBetween}>
+            <Overline color={palette.sun}>Protein today</Overline>
+            <Text style={s.heroMeta}>Target {target} g</Text>
+          </View>
+          <View style={[s.rowBetween, { marginTop: 6, gap: 8 }]}>
+            <View style={s.baseline} accessible accessibilityLabel={`${protein} grams of protein today, ${pct} percent of your ${target} gram target`}>
+              <SlamNumber value={protein} style={[s.heroNum, { fontSize: big, lineHeight: Math.round(big * 1.12) }]} testID="protein-today" />
+              <Text style={s.heroG}>G</Text>
+            </View>
+            <Ring pct={pct} size={ringSize} sw={14} track={colors.heroTrack}>
+              <Text style={s.ringPct}>{pct}%</Text>
+              <Text style={s.ringSub}>of target</Text>
+            </Ring>
+          </View>
+          <Text style={s.heroLine}>{proteinLine(protein, target, profile.food_style)}</Text>
+        </Hero>
 
-        {loadError && !loaded ? (
-          <Card style={styles.block}>
-            <ErrorState
-              compact
-              offline
-              title="Can't load today"
-              message="Check your connection. If the app was idle, the server may take a minute to wake up."
-              onAction={() => {
-                setLoadError(false);
-                loadData();
-              }}
-            />
+        <View style={s.row}>
+          <Card pad={14} style={{ flex: 1, minWidth: 0 }}>
+            <Overline>Calories</Overline>
+            <View style={[s.baseline, { marginTop: 8, gap: 4 }]}>
+              <Text style={s.kcal} numberOfLines={1} adjustsFontSizeToFit>
+                {totals.calories.toLocaleString("en-IN")}
+              </Text>
+              <Text style={s.kcalOf}>/ {kcalTarget.toLocaleString("en-IN")}</Text>
+            </View>
+            <View style={s.track} accessible accessibilityLabel={`${totals.calories} of about ${kcalTarget} calories`}>
+              <View style={[s.trackFill, { width: `${Math.min(100, (totals.calories / kcalTarget) * 100)}%` }]} />
+            </View>
+            <Text style={s.tileSub}>{kcalLeft >= 0 ? `${kcalLeft.toLocaleString("en-IN")} left today` : `${(-kcalLeft).toLocaleString("en-IN")} over the guide`}</Text>
           </Card>
-        ) : (
-          <>
-            {/* Calorie hero: ink card, sunset stripe, scoreboard number, tickets */}
-            <Animated.View entering={FadeInDown.duration(320)} style={styles.blockSm}>
-              <Card tone="ink" padded={false} style={styles.hero}>
-                <SunsetStripe height={8} />
-                <View style={styles.heroBody}>
-                  <View style={styles.heroTop}>
-                    <Text style={styles.overline}>Calories today</Text>
-                    {isGoalReached && !isOver ? (
-                      <View style={[styles.statusChip, { backgroundColor: colors.successFill }]}>
-                        <CheckIcon size={12} color={colors.ink} strokeWidth={3} />
-                        <Text style={styles.statusChipText}>GOAL HIT</Text>
-                      </View>
-                    ) : isOver ? (
-                      <View style={[styles.statusChip, { backgroundColor: colors.pink }]}>
-                        <Text style={styles.statusChipText}>OVER TARGET</Text>
-                      </View>
-                    ) : !showSkeleton ? (
-                      <Text style={styles.heroPct}>{Math.round(calorieProgress)}%</Text>
-                    ) : null}
-                  </View>
-
-                  {showSkeleton ? (
-                    <>
-                      <Skeleton width={200} height={72} style={{ marginTop: spacing.sm, backgroundColor: colors.inkHigh }} />
-                      <Skeleton height={14} style={{ marginTop: spacing.lg, backgroundColor: colors.inkHigh }} />
-                    </>
-                  ) : (
-                    <>
-                      <View
-                        style={styles.calRow}
-                        accessible
-                        accessibilityLabel={`${macroTotals.calories} of ${macroTargets.calories} calories. ${
-                          remaining >= 0 ? `${remaining} left` : `${-remaining} over`
-                        }`}
-                      >
-                        <SlamNumber value={macroTotals.calories} style={styles.calValue} testID="calories-today" />
-                        <Text style={styles.calTarget}>/ {macroTargets.calories.toLocaleString("en-IN")}</Text>
-                      </View>
-                      <TicketBar value={calorieProgress / 100} color={gaugeColor} />
-                      <Text style={styles.remaining}>
-                        {remaining >= 0 ? (
-                          <>
-                            <Text style={styles.remainingStrong}>{remaining.toLocaleString("en-IN")} kcal</Text> left
-                            {todayMeals.length > 0 ? ` · ${todayMeals.length} meal${todayMeals.length === 1 ? "" : "s"} logged` : ""}
-                          </>
-                        ) : (
-                          <>
-                            <Text style={[styles.remainingStrong, { color: colors.pink }]}>{(-remaining).toLocaleString("en-IN")} kcal</Text> over target
-                          </>
-                        )}
-                      </Text>
-                    </>
-                  )}
-                </View>
-              </Card>
-            </Animated.View>
-
-            <Animated.View entering={FadeInDown.delay(60).duration(320)} style={[styles.block, styles.macroRow]}>
-              <MacroCard label="Protein" value={macroTotals.protein} target={macroTargets.protein} color={colors.proteinFill} />
-              <MacroCard label="Carbs" value={macroTotals.carbs} target={macroTargets.carbs} color={colors.carbsFill} />
-              <MacroCard label="Fats" value={macroTotals.fats} target={macroTargets.fats} color={colors.fatsFill} />
-            </Animated.View>
-
-            {/* Level & XP */}
-            <Animated.View entering={FadeInDown.delay(80).duration(380)} style={styles.block}>
-              <Card
-                onPress={() => {
-                  haptics.light();
-                  router.push("/(tabs)/gamification-profile");
-                }}
-                accessibilityLabel={`Level ${currentLevel}, ${totalXp} XP. Open your progress`}
-              >
-                <View style={styles.levelRow}>
-                  <LevelBadge level={currentLevel} size={56} animated={false} />
-                  <View style={{ flex: 1 }}>
-                    <View style={styles.levelHeader}>
-                      <Text style={styles.levelTitle}>Level {currentLevel}</Text>
-                      <ChevronRightIcon size={20} color={colors.textTertiary} />
-                    </View>
-                    <XPProgressBar currentXP={totalXp} level={currentLevel} />
-                  </View>
-                </View>
-              </Card>
-            </Animated.View>
-
-            {/* Today's meals */}
-            <Animated.View entering={FadeInDown.delay(140).duration(380)} style={styles.block}>
-              <SectionHeader
-                title={`Today's meals${todayMeals.length ? ` · ${todayMeals.length}` : ""}`}
-                actionLabel={todayMeals.length ? "Add meal" : undefined}
-                onAction={() => openMealSheet(true)}
-              />
-              {showSkeleton ? (
-                <Card>
-                  <Skeleton height={18} width="60%" />
-                  <Skeleton height={14} width="40%" style={{ marginTop: spacing.sm }} />
-                </Card>
-              ) : todayMeals.length === 0 ? (
-                <Card style={styles.emptyCard}>
-                  <View style={styles.emptyIcon}>
-                    <UtensilsIcon size={24} color={colors.ink} />
-                  </View>
-                  <Text style={styles.emptyTitle}>Nothing on the plate yet</Text>
-                  <Text style={styles.emptyText}>Log your first meal to start today's streak and earn XP.</Text>
-                  <Button
-                    title="Log a meal"
-                    size="md"
-                    icon={<PlusIcon size={18} color={colors.onPrimary} strokeWidth={2.5} />}
-                    onPress={() => openMealSheet(true)}
-                    style={{ marginTop: spacing.lg, alignSelf: "center" }}
-                  />
-                </Card>
-              ) : (
-                <Card padded={false}>
-                  {todayMeals.map((meal, index) => (
-                    <Animated.View
-                      key={meal.id}
-                      exiting={FadeOutLeft.duration(220)}
-                      layout={LinearTransition.duration(240)}
-                    >
-                      <View style={styles.mealRow}>
-                        <Pressable
-                          style={styles.mealText}
-                          onPress={() => router.push({ pathname: "/(tabs)/log-meal", params: { mealId: String(meal.id), draft: "", manual: "" } })}
-                          accessibilityRole="button"
-                          accessibilityLabel={`Edit ${meal.description || "meal"}`}
-                          accessibilityHint="Opens the meal so you can change it"
-                          testID={`meal-row-${meal.id}`}
-                        >
-                          <Text style={styles.mealName} numberOfLines={1}>
-                            {meal.description || "Meal"}
-                          </Text>
-                          <Text style={styles.mealMeta} numberOfLines={1}>
-                            {meal.meal_type ? `${MEAL_TYPE_LABELS[meal.meal_type]} · ` : ""}
-                            {meal.created_at ? `${formatTime(meal.created_at)} · ` : ""}
-                            <Text style={{ color: colors.protein }}>P {meal.protein}</Text>
-                            {"  "}
-                            <Text style={{ color: colors.carbs }}>C {meal.carbs}</Text>
-                            {"  "}
-                            <Text style={{ color: colors.fats }}>F {meal.fats}</Text>
-                          </Text>
-                        </Pressable>
-                        <Text style={styles.mealKcal}>
-                          {meal.calories}
-                          <Text style={styles.mealKcalUnit}> kcal</Text>
-                        </Text>
-                        <IconButton
-                          variant="plain"
-                          size={40}
-                          accessibilityLabel={`Delete ${meal.description || "meal"}`}
-                          onPress={() => handleDeleteMeal(meal.id, meal.description || "Meal")}
-                        >
-                          <TrashIcon size={18} color={colors.textTertiary} />
-                        </IconButton>
-                      </View>
-                      {index < todayMeals.length - 1 && <View style={styles.mealDivider} />}
-                    </Animated.View>
-                  ))}
-                </Card>
-              )}
-            </Animated.View>
-
-            {/* Monthly */}
-            <Animated.View entering={FadeInDown.delay(200).duration(380)} style={styles.block}>
-              <SectionHeader title="This month" />
-              <MonthlyGoalPreview
-                data={monthlyGoals}
-                loading={loadingMonthly}
-                onPress={() => {
-                  haptics.light();
-                  router.push("/(tabs)/monthly-progress");
-                }}
-              />
-            </Animated.View>
-          </>
-        )}
-      </ScrollView>
-
-      {/* Confetti Animation */}
-      <ConfettiAnimation trigger={showConfetti} />
-
-      {/* XP Gain Animation */}
-      {xpGain !== null && (
-        <View style={styles.xpGainContainer} pointerEvents="none">
-          <XPGainAnimation xpAmount={xpGain} onComplete={clearXPGain} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Streak: ${days} days, ${streak?.freezes ?? 0} freezes. Open streak`}
+            onPress={() => router.push("/(tabs)/streak")}
+            style={({ pressed }) => [s.streak, pressed ? s.pressed : null]}
+            testID="streak-tile"
+          >
+            <View style={s.rowBetween}>
+              <Overline color={palette.ink}>Streak</Overline>
+              <View style={s.freeze}>
+                <Ic name="snow" color={palette.ink} size={16} sw={2.4} />
+                <Text style={s.freezeText}>{streak?.freezes ?? 0}</Text>
+              </View>
+            </View>
+            <View style={[s.baseline, { marginTop: 8, gap: 6 }]}>
+              <Text style={s.streakNum}>{days}</Text>
+              <Text style={s.streakDays}>{days === 1 ? "DAY" : "DAYS"}</Text>
+            </View>
+            <View style={s.ticks}>
+              {Array.from({ length: 7 }, (_, i) => (
+                <View key={i} style={[s.tick, { backgroundColor: i < ticks ? palette.ink : "rgba(13,11,9,0.18)" }]} />
+              ))}
+            </View>
+            <Text style={[s.tileSub, { color: palette.ink }]} numberOfLines={1}>
+              {streak?.logged_today ? "Locked in today" : days ? "Log today to keep it" : "Log a meal to start"}
+            </Text>
+          </Pressable>
         </View>
-      )}
 
-      {/* Badge Unlock Popup */}
-      {badgeUnlock && (
-        <BadgeUnlockPopup
-          title={badgeUnlock.title}
-          description={badgeUnlock.description}
-          icon={badgeUnlock.icon}
-          onDismiss={clearBadgeUnlock}
-        />
-      )}
+        <View style={[s.row, { gap: 10 }]}>
+          <SmallTile
+            icon="trophy"
+            label="Gym"
+            value={board?.opted_out || !me ? "—" : `#${me.rank}`}
+            sub={board?.opted_out ? "Board off" : !me ? "No board yet" : board?.to_next ? `${board.to_next.points} pts to #${board.to_next.rank}` : me.points ? "Top of the board" : "Log to score"}
+            bg={colors.violet}
+            fg={onVio}
+            onPress={() => router.push("/(tabs)/gym")}
+            a11y={me ? `Gym board: rank ${me.rank}, ${me.points} points` : "Gym board"}
+            testID="gym-tile"
+          />
+          <SmallTile
+            icon="drop"
+            label="Water"
+            value={`${checkin?.water_glasses ?? 0}/${checkin?.water_goal ?? 8}`}
+            sub="glasses"
+            onPress={() => addWater(1)}
+            onLongPress={() => addWater(-1)}
+            a11y={`Water: ${checkin?.water_glasses ?? 0} of ${checkin?.water_goal ?? 8} glasses. Tap to add a glass`}
+            hint="Long press to take one away"
+            testID="water-tile"
+          />
+          <SmallTile
+            icon="clock"
+            label="Next"
+            value={next ? to12h(next.time, false) : "—"}
+            sub={next ? mealLabel(next.type) : "No reminders"}
+            onPress={() => useUI.getState().openLog(next ? { mealType: next.type } : {})}
+            a11y={next ? `Next meal: ${mealLabel(next.type)} at ${to12h(next.time)}. Log it` : "Log a meal"}
+            testID="next-tile"
+          />
+        </View>
 
-      <CustomModal
-        visible={deleteModal.visible}
-        title={deleteModal.config.title}
-        message={deleteModal.config.message}
-        confirmText={deleteModal.config.confirmText}
-        cancelText={deleteModal.config.cancelText}
-        type={deleteModal.config.type}
-        onConfirm={deleteModal.handleConfirm}
-        onCancel={deleteModal.handleCancel}
-      />
+        {repeatable.length ? (
+          <View>
+            <Overline style={{ marginBottom: 8 }}>Log again in one tap</Overline>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              {repeatable.map((m) => (
+                <Chip
+                  key={m.id}
+                  icon="repeat"
+                  label={repeating === m.id ? "Logging…" : m.description || "Meal"}
+                  accessibilityLabel={`Log ${m.description || "this meal"} again`}
+                  onPress={() => repeat(m)}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        ) : null}
+
+        {todayMeals.length ? (
+          <Card pad={14}>
+            <Overline size={12}>Latest meals</Overline>
+            {todayMeals
+              .slice()
+              .reverse()
+              .map((m, i) => (
+                <Pressable
+                  key={m.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${m.description || "Meal"}, ${m.protein} grams protein. Edit`}
+                  onPress={() => useUI.getState().openLog({ editMeal: m })}
+                  style={[s.meal, i ? { borderTopWidth: 1, borderTopColor: colors.divider } : null]}
+                >
+                  <Text style={s.mealTime}>{formatTime(m.created_at)}</Text>
+                  <Text style={s.mealName} numberOfLines={1}>
+                    {m.description || "Meal"}
+                  </Text>
+                  <Text style={s.mealP}>{m.protein} G</Text>
+                </Pressable>
+              ))}
+          </Card>
+        ) : loaded ? (
+          <Card pad={14}>
+            <Overline size={12}>Latest meals</Overline>
+            <Text style={[s.tileSub, { marginTop: 8 }]}>Nothing logged yet today. Tap LOG and type it like you’d text a friend.</Text>
+          </Card>
+        ) : null}
+        {error ? <Text style={s.err}>Some numbers couldn’t load. Pull down to retry.</Text> : null}
+      </ScrollView>
+      <LoggedToast />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  scrollView: { flex: 1 },
-  scrollContent: { paddingHorizontal: gutter, paddingBottom: spacing.xxxl },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.lg },
-  headerText: { flex: 1 },
-  date: { ...type.overline, color: colors.textSecondary, textTransform: "uppercase" },
-  greeting: { fontFamily: fonts.display, fontSize: 40, lineHeight: 46, letterSpacing: 0.2, textTransform: "uppercase", color: colors.textPrimary, marginTop: 4 },
-  greetingNarrow: { fontSize: 32, lineHeight: 38 },
-  gymLogo: { width: 40, height: 40, borderRadius: 10, marginTop: 20 },
-  streakPill: {
-    width: 56,
-    height: 56,
-    marginTop: 20,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 14,
-    backgroundColor: colors.primary,
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+  hello: { marginTop: 6, fontFamily: fonts.display, fontSize: 34, lineHeight: 40, textTransform: "uppercase", color: colors.text },
+  lvl: { height: 48, paddingLeft: 5, paddingRight: 14, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 8 },
+  lvlAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.violet, alignItems: "center", justifyContent: "center" },
+  lvlAvText: { fontFamily: fonts.display, fontSize: 18 },
+  lvlText: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 0.7, color: colors.text },
+  rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  baseline: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+  heroMeta: { fontFamily: fonts.semibold, fontSize: 14, color: colors.onHeroMuted },
+  heroNum: { fontFamily: fonts.display, color: colors.onHero },
+  heroG: { fontFamily: fonts.display, fontSize: 28, color: colors.onHeroMuted },
+  ringPct: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: colors.onHero },
+  ringSub: { fontFamily: fonts.semibold, fontSize: 13, color: colors.onHeroMuted },
+  heroLine: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 22, color: colors.onHero, marginTop: 4 },
+  row: { flexDirection: "row", gap: 10 },
+  kcal: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: colors.text, flexShrink: 1 },
+  kcalOf: { fontFamily: fonts.semibold, fontSize: 14, color: colors.textMuted },
+  track: { height: 10, borderRadius: 5, backgroundColor: colors.track, marginTop: 12, overflow: "hidden" },
+  trackFill: { height: "100%", borderRadius: 5, backgroundColor: colors.text },
+  tileSub: { fontFamily: fonts.semibold, fontSize: 14, lineHeight: 18, color: colors.textMuted, marginTop: 8 },
+  streak: {
+    flex: 1,
+    minWidth: 0,
+    backgroundColor: palette.sun,
     borderWidth: 2,
-    borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderBottomWidth: 6,
+    borderColor: isDark ? palette.sun : colors.line,
+    borderBottomColor: colors.shadowEdge,
+    borderRadius: 16,
+    padding: 14,
   },
-  band: { marginBottom: spacing.lg },
-  block: { marginBottom: spacing.xl },
-  blockSm: { marginBottom: spacing.md },
-  hero: { overflow: "hidden" },
-  heroBody: { padding: spacing.lg + 2, paddingTop: spacing.lg },
-  heroTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 24 },
-  overline: { ...type.overline, color: colors.sun, textTransform: "uppercase" },
-  heroPct: { ...type.overline, color: colors.onInk },
-  statusChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6 },
-  statusChipText: { ...type.caption, fontFamily: fonts.heavy, color: colors.ink, letterSpacing: 0.8 },
-  calRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm, marginTop: spacing.xs, marginBottom: spacing.md },
-  calValue: { fontFamily: fonts.display, fontSize: 80, lineHeight: 92, color: colors.onInk, fontVariant: ["tabular-nums"] },
-  calTarget: { fontFamily: fonts.display, fontSize: 26, lineHeight: 32, color: colors.onInkMuted },
-  remaining: { ...type.subhead, color: colors.onInkMuted, marginTop: spacing.md },
-  remainingStrong: { color: colors.onInk, fontFamily: fonts.bold },
-  macroRow: { flexDirection: "row", gap: spacing.sm },
-  macroCard: { ...card, flex: 1, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 12, gap: 4 },
-  macroLabel: { ...type.overline, fontSize: 11, color: colors.textSecondary, textTransform: "uppercase" },
-  macroValue: { fontFamily: fonts.display, fontSize: 30, lineHeight: 38, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
-  macroTarget: { fontFamily: fonts.heavy, fontSize: 11, lineHeight: 14, letterSpacing: 0.4, color: colors.textTertiary, marginBottom: 4 },
-  levelRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg },
-  levelHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.sm },
-  levelTitle: { ...type.title2, color: colors.textPrimary },
-  chipsRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.lg },
-  statChip: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: colors.surfaceRaised,
-  },
-  statChipText: { ...type.footnote, color: colors.textSecondary },
-  emptyCard: { alignItems: "center", paddingVertical: spacing.xl },
-  emptyIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 14,
+  freeze: { flexDirection: "row", alignItems: "center", gap: 4 },
+  freezeText: { fontFamily: fonts.bold, fontSize: 14, color: palette.ink },
+  streakNum: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: palette.ink },
+  streakDays: { fontFamily: fonts.bold, fontSize: 14, color: palette.ink },
+  ticks: { flexDirection: "row", gap: 3, marginTop: 12 },
+  tick: { flex: 1, height: 22, borderRadius: 4 },
+  small: {
+    flex: 1,
+    minWidth: 0,
     borderWidth: 2,
-    borderColor: colors.ink,
-    backgroundColor: colors.sun,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.md,
+    borderBottomWidth: 6,
+    borderColor: colors.line,
+    borderBottomColor: colors.shadowEdge,
+    borderRadius: 16,
+    padding: 12,
   },
-  emptyTitle: { ...type.title2, color: colors.textPrimary },
-  emptyText: { ...type.subhead, color: colors.textSecondary, textAlign: "center", marginTop: 4, maxWidth: 280 },
-  mealRow: { flexDirection: "row", alignItems: "center", paddingLeft: spacing.lg, paddingRight: spacing.xs, minHeight: 68, gap: spacing.sm },
-  mealText: { flex: 1 },
-  mealName: { ...type.headline, color: colors.textPrimary },
-  mealMeta: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
-  mealKcal: { fontFamily: fonts.display, fontSize: 24, lineHeight: 30, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
-  mealKcalUnit: { ...type.caption, color: colors.textTertiary },
-  mealDivider: { height: 1, backgroundColor: colors.divider, marginLeft: spacing.lg },
-  xpGainContainer: { position: "absolute", top: 120, left: 0, right: 0, alignItems: "center" },
+  smallHead: { flexDirection: "row", alignItems: "center", gap: 6 },
+  smallVal: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, marginTop: 8 },
+  smallSub: { fontFamily: fonts.semibold, fontSize: 13, lineHeight: 17, marginTop: 4 },
+  pressed: { transform: [{ translateY: 2 }], borderBottomWidth: 4 },
+  meal: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48, paddingVertical: 10 },
+  mealTime: { width: 44, fontFamily: fonts.bold, fontSize: 14, color: colors.textMuted },
+  mealName: { flex: 1, fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  mealP: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
+  err: { fontFamily: fonts.semibold, fontSize: 14, color: colors.error, textAlign: "center" },
 });

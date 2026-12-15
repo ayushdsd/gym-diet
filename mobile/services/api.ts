@@ -110,8 +110,10 @@ export type MealPayload = {
   description?: string | null;
   meal_type?: MealType | null;
   eaten_at?: string | null;
-  source?: "manual" | "food" | "ai" | "repeat" | "favorite";
+  source?: MealSource;
 };
+
+export type MealSource = "manual" | "food" | "ai" | "photo" | "voice" | "repeat" | "favorite";
 
 export type Gamification = {
   xp_awarded: number;
@@ -178,12 +180,16 @@ export type GamificationProfile = {
 
 export type Badge = {
   id: number;
+  key?: string | null;
   name: string;
   description: string;
   tier: "bronze" | "silver" | "gold";
+  rarity?: "common" | "rare" | "legendary";
   icon: string;
   unlocked: boolean;
   unlocked_at: string | null;
+  owned_percent?: number;
+  progress?: { current: number; goal: number } | null;
 };
 
 export type BadgesResponse = {
@@ -208,18 +214,154 @@ export type XPHistoryResponse = {
   history: XPHistoryDay[];
 };
 
+export type GoalType = "muscle_gain" | "recomp" | "maintenance" | "fat_loss";
+export type FoodStyle = "veg" | "egg" | "nonveg" | "jain";
+export type MealTime = { time: string; on: boolean };
+export type MealTimes = Record<MealType, MealTime>;
+
 export type UserProfile = {
   id: number;
   email: string;
+  display_name: string;
+  initials: string;
   goal: string;
-  gym: {
-    id: number;
-    name: string;
-    location: string;
-    logo_url?: string;
-    primary_color?: string;
-    description?: string;
+  goal_type: GoalType | null;
+  gender: "male" | "female" | null;
+  age: number | null;
+  height: number | null;
+  weight: number | null;
+  food_style: FoodStyle | null;
+  meal_times: MealTimes;
+  track_weight: boolean;
+  board_opt_out: boolean;
+  festival_until: string | null;
+  level: number;
+  targets: { calories: number; protein: number; carbs: number; fats: number };
+  protein_per_kg: number | null;
+  protein_default_per_kg: number;
+  protein_limits: { min: number; max: number };
+  calorie_floor: number;
+  ai_meals_logged: number;
+  onboarding_completed: boolean;
+  gym: { id: number; name: string; location: string } | null;
+};
+
+export type SettingsUpdate = Partial<{
+  display_name: string | null;
+  food_style: FoodStyle;
+  meal_times: Partial<MealTimes>;
+  track_weight: boolean;
+  board_opt_out: boolean;
+  goal_type: GoalType;
+  festival_days: number;
+}>;
+
+export type OnboardingPayload = {
+  gender: "male" | "female";
+  age: number;
+  height: number;
+  weight: number;
+  goal_type: GoalType;
+  food_style?: FoodStyle;
+  meal_times?: Partial<MealTimes>;
+  display_name?: string | null;
+  protein_target?: number | null;
+};
+
+export type Checkin = {
+  date: string;
+  water_glasses: number;
+  water_goal: number;
+  energy: number | null;
+  note: string | null;
+  week_energy: number | null;
+  latest_note: string | null;
+};
+
+export type WeightResponse = { track_weight: boolean; latest: { date: string; kg: number } | null; entries: { date: string; kg: number }[] };
+
+export type ConsistencyDay = {
+  date: string;
+  future: boolean;
+  today: boolean;
+  logged: boolean;
+  protein_hit: boolean;
+  freeze: boolean;
+  paused: boolean;
+  protein: number;
+  protein_pct: number;
+};
+
+export type Consistency = {
+  month: string;
+  month_label: string;
+  protein_target: number;
+  days: ConsistencyDay[];
+  logged_days: number;
+  protein_days: number;
+  last_week: {
+    start: string;
+    end: string;
+    days: { date: string; logged: boolean; protein: number; protein_pct: number; protein_hit: boolean }[];
+    protein_days: number;
+    logged_days: number;
   };
+};
+
+export type StreakSummary = {
+  current_streak: number;
+  best_streak: number;
+  logged_today: boolean;
+  freezes: number;
+  freeze_cap: number;
+  next_freeze: string;
+  festival_until: string | null;
+  festival_max_days: number;
+  bands: { week: number; days: ("active" | "freeze" | "paused")[] }[];
+  milestones: { days: number; reached: boolean }[];
+  next_milestone: number | null;
+  repair: { available: boolean; date: string };
+};
+
+export type BoardRow = {
+  rank: number;
+  user_id: number;
+  name: string;
+  initials: string;
+  points: number;
+  logged_days: number;
+  protein_days: number;
+  win: string;
+  bumps: number;
+  bumped_by_me: boolean;
+  is_me: boolean;
+};
+
+export type Board = {
+  gym: { id: number; name: string } | null;
+  week: number;
+  week_id: string;
+  starts: string;
+  resets_on: string;
+  points_rule: { logged_day: number; protein_day: number };
+  opted_out: boolean;
+  members: number;
+  me: BoardRow | null;
+  to_next: { rank: number; points: number } | null;
+  podium: BoardRow[];
+  rows: BoardRow[];
+  coach: { name: string; tip: string };
+};
+
+export type AIQuota = { paywall: boolean; used_this_week: number; limit: number | null; remaining: number | null };
+
+export type AIDraft = MealDraft & {
+  reply?: string | null;
+  engine?: "ai" | "local";
+  text?: string;
+  unknown?: string[];
+  source: "ai" | "photo" | "voice";
+  quota?: AIQuota;
 };
 
 class ApiService {
@@ -249,7 +391,7 @@ class ApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error(`❌ API Error ${response.status}:`, errorText);
+        if (__DEV__) console.warn(`API Error ${response.status}:`, errorText.slice(0, 300));
         throw new Error(`API Error: ${response.status} - ${errorText}`);
       }
 
@@ -343,6 +485,80 @@ class ApiService {
 
   async getFoods(): Promise<{ foods: Food[] }> {
     return this.request<{ foods: Food[] }>("/foods");
+  }
+
+  async getGyms(location?: string): Promise<{ id: number; name: string; location: string }[]> {
+    return this.request(`/gyms${location ? `?location=${encodeURIComponent(location)}` : ""}`);
+  }
+
+  async deleteMeal(id: number): Promise<any> {
+    return this.request<any>(`/meals/${id}`, { method: "DELETE" });
+  }
+
+  // --- Launch design ---
+
+  async completeOnboarding(body: OnboardingPayload): Promise<{ targets: UserProfile["targets"] }> {
+    return this.request("/user/onboarding", { method: "POST", body: JSON.stringify(body) });
+  }
+
+  async updateSettings(body: SettingsUpdate): Promise<UserProfile> {
+    return this.request<UserProfile>("/user/settings", { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  async updateTargets(body: { protein?: number; calories?: number }): Promise<{ targets: UserProfile["targets"]; warning: string | null }> {
+    return this.request("/user/targets", { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  async changeGym(gymId: number): Promise<{ access_token: string; gym_id: number; gym: { id: number; name: string; location: string } }> {
+    return this.request("/user/gym", { method: "PATCH", body: JSON.stringify({ gym_id: gymId }) });
+  }
+
+  async getCheckin(): Promise<Checkin> {
+    return this.request<Checkin>("/user/checkin");
+  }
+
+  async updateCheckin(body: Partial<Pick<Checkin, "water_glasses" | "energy" | "note">>): Promise<Checkin> {
+    return this.request<Checkin>("/user/checkin", { method: "PUT", body: JSON.stringify(body) });
+  }
+
+  async getWeight(): Promise<WeightResponse> {
+    return this.request<WeightResponse>("/user/weight");
+  }
+
+  async logWeight(kg: number): Promise<WeightResponse> {
+    return this.request<WeightResponse>("/user/weight", { method: "POST", body: JSON.stringify({ kg }) });
+  }
+
+  async getConsistency(month?: string): Promise<Consistency> {
+    return this.request<Consistency>(`/meals/consistency${month ? `?month=${month}` : ""}`);
+  }
+
+  async getStreak(): Promise<StreakSummary> {
+    return this.request<StreakSummary>("/gamification/streak");
+  }
+
+  async getBoard(): Promise<Board> {
+    return this.request<Board>("/board");
+  }
+
+  async toggleBump(userId: number): Promise<{ user_id: number; bumped_by_me: boolean; bumps: number }> {
+    return this.request(`/board/${userId}/bump`, { method: "POST" });
+  }
+
+  async parseMeal(text: string): Promise<AIDraft> {
+    return this.request<AIDraft>("/ai/parse", { method: "POST", body: JSON.stringify({ text }) });
+  }
+
+  async parsePhoto(imageBase64: string, note?: string): Promise<AIDraft> {
+    return this.request<AIDraft>("/ai/photo", { method: "POST", body: JSON.stringify({ image: imageBase64, note }) });
+  }
+
+  async parseVoice(audioBase64: string, format: string, language: "hinglish" | "en" | "hi"): Promise<AIDraft> {
+    return this.request<AIDraft>("/ai/voice", { method: "POST", body: JSON.stringify({ audio: audioBase64, format, language }) });
+  }
+
+  async getAIQuota(): Promise<AIQuota> {
+    return this.request<AIQuota>("/ai/quota");
   }
 }
 

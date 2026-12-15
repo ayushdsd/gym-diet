@@ -47,10 +47,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md + 2,
     borderRadius: borderRadius.full,
     borderWidth: 2,
-    borderColor: colors.ink,
+    borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  selected: { backgroundColor: colors.ink, borderColor: colors.ink },
+  selected: { backgroundColor: colors.text, borderColor: colors.text },
   label: { ...type.footnote, fontFamily: fonts.bold, color: colors.textPrimary },
-  labelSelected: { color: colors.onInk },
+  labelSelected: { color: colors.background },
 });

@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceRaised,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 20,

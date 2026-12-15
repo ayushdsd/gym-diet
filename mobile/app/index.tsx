@@ -31,7 +31,7 @@ export default function Index() {
         if (onboardingCompleted) {
           router.replace("/(tabs)");
         } else {
-          router.replace("/(onboarding)/gender");
+          router.replace("/(onboarding)/goal");
         }
       } else if (gymId) {
         router.replace("/(auth)/login");
@@ -61,6 +61,6 @@ const styles = StyleSheet.create({
   text: {
     marginTop: 16,
     fontSize: 16,
-    color: "#6b7280",
+    color: colors.textMuted,
   },
 });

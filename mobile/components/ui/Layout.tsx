@@ -122,7 +122,7 @@ const footerStyles = StyleSheet.create({
     paddingTop: spacing.md,
     backgroundColor: colors.background,
     borderTopWidth: 2,
-    borderTopColor: colors.ink,
+    borderTopColor: colors.line,
     gap: spacing.sm,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },

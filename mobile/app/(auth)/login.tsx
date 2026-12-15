@@ -102,7 +102,7 @@ export default function Login() {
       if (data.onboarding_completed) {
         router.replace("/(tabs)");
       } else {
-        router.replace("/(onboarding)/gender");
+        router.replace("/(onboarding)/goal");
       }
     } catch (error: any) {
       haptics.error();

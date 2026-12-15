@@ -25,7 +25,7 @@ const variants: Record<Variant, { bg: string; fg: string; border: string }> = {
   primary: { bg: colors.primary, fg: colors.onPrimary, border: colors.ink },
   secondary: { bg: colors.surface, fg: colors.textPrimary, border: colors.ink },
   ghost: { bg: 'transparent', fg: colors.textPrimary, border: 'transparent' },
-  danger: { bg: '#FBE4E1', fg: colors.error, border: colors.error },
+  danger: { bg: colors.errorSoft, fg: colors.error, border: colors.error },
 };
 
 /** The one button. Primary = sunset orange with a hard ink edge, one per screen. */

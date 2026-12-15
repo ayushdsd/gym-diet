@@ -59,5 +59,5 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderColor: colors.ink },
+  base: { alignItems: 'center', justifyContent: 'center', borderColor: colors.line },
 });

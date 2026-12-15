@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
   card: { ...card },
   padded: { padding: spacing.lg + 2 },
   raised: { backgroundColor: colors.surfaceRaised },
-  accent: { backgroundColor: '#FFE6DA' },
-  ink: { backgroundColor: colors.ink },
+  accent: { backgroundColor: colors.primarySoft },
+  ink: { backgroundColor: colors.hero },
 });

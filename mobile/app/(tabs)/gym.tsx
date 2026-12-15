@@ -1,203 +1,199 @@
-import { MapPinIcon, LightbulbIcon } from "../../components/icons/icons";
-import { View, Text, ScrollView, StyleSheet, RefreshControl, Image } from "react-native";
+/**
+ * Gym board: weekly consistency points. 10 a day you log, +5 when you hit protein.
+ * Never shows weight or what anyone ate.
+ */
+import React, { useCallback, useState } from "react";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import Animated, { FadeInDown } from "react-native-reanimated";
-import { useState, useEffect } from "react";
-import { useAuth } from "../../store/useAuth";
-import { useGym, GymBanner } from "../../store/useGym";
-import { apiService } from "../../services/api";
-import { GymBannerCarousel } from "../../components/GymBannerCarousel";
-import { colors, spacing, borderRadius, type, gutter, fonts } from "../../constants/theme";
-import { Card, ErrorState, SectionHeader, Skeleton } from "../../components/ui";
+import { useFocusEffect } from "expo-router";
+import { colors, fonts, palette } from "../../constants/theme";
+import { apiService, Board, BoardRow } from "../../services/api";
+import { useProfile } from "../../store/useProfile";
+import { useUI } from "../../store/useUI";
+import { haptics } from "../../utils/haptics";
+import { Ic } from "../../components/launch/Ic";
+import { Avatar, Btn, Card, ScreenHead } from "../../components/launch/Kit";
+import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
 
-export default function GymScreen() {
-  const token = useAuth((s) => s.token);
-  const { gymData, setGymData } = useGym();
+const PODIUM = [
+  { rank: 2, h: 92, col: palette.pink },
+  { rank: 1, h: 122, col: palette.sun },
+  { rank: 3, h: 72, col: palette.orange },
+];
+
+function Bump({ row, onPress }: { row: BoardRow; onPress: () => void }) {
+  const me = row.is_me;
+  const on = row.bumped_by_me;
+  const fg = me ? palette.sun : on ? palette.ink : colors.text;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={me ? `${row.bumps} fist bumps for you` : `${on ? "Take back fist bump for" : "Fist bump"} ${row.name}, ${row.bumps} so far`}
+      accessibilityState={{ selected: on, disabled: me }}
+      disabled={me}
+      onPress={onPress}
+      style={[s.bump, me ? { backgroundColor: palette.ink, borderColor: palette.ink } : on ? { backgroundColor: palette.sun, borderColor: colors.line } : null]}
+    >
+      <Ic name="fist" color={fg} size={20} sw={2} />
+      <Text style={[s.bumpText, { color: fg }]}>{row.bumps}</Text>
+    </Pressable>
+  );
+}
+
+export default function Gym() {
+  const version = useUI((u) => u.dataVersion);
+  const profile = useProfile((p) => p.profile);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [banners, setBanners] = useState<GymBanner[]>([]);
-  const [loadError, setLoadError] = useState(false);
 
-  useEffect(() => {
-    loadGymData();
-  }, []);
-
-  const loadGymData = async () => {
-    setLoadError(false);
+  const load = useCallback(async () => {
     try {
-      if (token) {
-        apiService.setToken(token);
-        const profile = await apiService.getUserProfile();
-        
-        if (profile.gym) {
-          const gymInfo = {
-            id: profile.gym.id,
-            name: profile.gym.name,
-            location: profile.gym.location,
-            logo_url: profile.gym.logo_url,
-            primary_color: profile.gym.primary_color,
-            description: profile.gym.description,
-          };
-          
-          setGymData(gymInfo);
-          
-          // Mock banners - in production, these would come from the backend
-          const mockBanners: GymBanner[] = [
-            {
-              id: 1,
-              title: "Strength Challenge Week",
-              subtitle: "Join our weekly challenge and win prizes",
-              gradient_start: "rgba(59, 130, 246, 0.8)",
-              gradient_end: "rgba(37, 99, 235, 0.9)",
-            },
-            {
-              id: 2,
-              title: "New Equipment Arrived",
-              subtitle: "Check out our new squat racks and cable machines",
-              gradient_start: "rgba(16, 185, 129, 0.8)",
-              gradient_end: "rgba(5, 150, 105, 0.9)",
-            },
-            {
-              id: 3,
-              title: "Group Training Sessions",
-              subtitle: "Join our weekly group training every Monday at 6 PM",
-              gradient_start: "rgba(245, 158, 11, 0.8)",
-              gradient_end: "rgba(217, 119, 6, 0.9)",
-            },
-          ];
-          
-          setBanners(mockBanners);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load gym data:", error);
-      setLoadError(true);
+      setBoard(await apiService.getBoard());
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
+  useFocusEffect(useCallback(() => void load(), [version]));
+
+  const bump = async (row: BoardRow) => {
+    if (!board) return;
+    haptics.medium();
+    const flip = (r: BoardRow) => (r.user_id === row.user_id ? { ...r, bumped_by_me: !r.bumped_by_me, bumps: r.bumps + (r.bumped_by_me ? -1 : 1) } : r);
+    setBoard({ ...board, rows: board.rows.map(flip), podium: board.podium.map(flip) });
+    try {
+      const res = await apiService.toggleBump(row.user_id);
+      setBoard((b) => b && { ...b, rows: b.rows.map((r) => (r.user_id === row.user_id ? { ...r, ...res } : r)), podium: b.podium.map((r) => (r.user_id === row.user_id ? { ...r, ...res } : r)) });
+    } catch {
+      load();
     }
   };
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await loadGymData();
-    setRefreshing(false);
+  const join = async () => {
+    const p = await apiService.updateSettings({ board_opt_out: false });
+    useProfile.getState().setProfile(p);
+    load();
   };
 
-  const handleBannerPress = (banner: GymBanner) => {
-    // Handle banner action (e.g., navigate to detail page, open URL)
-  };
-
+  const rest = board ? board.rows.filter((r) => !board.podium.some((p) => p.user_id === r.user_id)) : [];
   return (
-    <SafeAreaView style={styles.container} edges={["top"]}>
+    <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} progressBackgroundColor={colors.surfaceRaised} />}
-        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.primary} />}
       >
-        {/* Header */}
-        <Animated.View entering={FadeInDown.duration(380)} style={styles.header}>
-          <Text style={styles.overline}>Your gym</Text>
-          {gymData ? (
-            <View style={styles.gymRow}>
-              {gymData.logo_url ? (
-                <Image source={{ uri: gymData.logo_url }} style={styles.logo} resizeMode="contain" />
-              ) : (
-                <View style={styles.logo}>
-                  <Text style={styles.logoText}>{gymData.name.trim().charAt(0).toUpperCase()}</Text>
-                </View>
-              )}
-              <View style={{ flex: 1 }}>
-                <Text style={styles.gymName} accessibilityRole="header" numberOfLines={2}>
-                  {gymData.name}
-                </Text>
-                {gymData.location ? (
-                  <View style={styles.locRow}>
-                    <MapPinIcon size={14} color={colors.textTertiary} />
-                    <Text style={styles.gymLocation}>{gymData.location}</Text>
-                  </View>
-                ) : null}
-              </View>
-            </View>
-          ) : loadError ? (
-            <ErrorState
-              offline
-              compact
-              title="Can't load your gym"
-              message="Check your connection. If the app was idle, the server may take a minute to wake up."
-              onAction={loadGymData}
-              style={{ marginTop: spacing.md }}
-            />
-          ) : (
-            <View style={styles.gymRow}>
-              <Skeleton width={64} height={64} radius={18} />
-              <View style={{ flex: 1, gap: 8 }}>
-                <Skeleton width="70%" height={26} />
-                <Skeleton width="40%" height={14} />
-              </View>
-            </View>
-          )}
-        </Animated.View>
-
-        {/* Announcements */}
-        {!loadError && (
-          <Animated.View entering={FadeInDown.delay(80).duration(380)}>
-            <SectionHeader title="Announcements" style={styles.sectionPad} />
-            <GymBannerCarousel banners={banners} onBannerPress={handleBannerPress} />
-          </Animated.View>
-        )}
-
-        {/* About */}
-        {gymData && (
-          <Animated.View entering={FadeInDown.delay(140).duration(380)} style={[styles.section, styles.sectionPad]}>
-            <SectionHeader title="About" />
-            <Card>
-              <Text style={styles.aboutDescription}>
-                {gymData.description || `Welcome to ${gymData.name}. Log your meals here and your coach can see how your nutrition supports your training.`}
-              </Text>
-            </Card>
-          </Animated.View>
-        )}
-
-        {/* Trainer tip */}
-        <Animated.View entering={FadeInDown.delay(200).duration(380)} style={[styles.section, styles.sectionPad]}>
-          <SectionHeader title="Trainer tip of the day" />
-          <Card style={styles.tipCard}>
-            <View style={styles.tipIcon}>
-              <LightbulbIcon size={20} color={colors.primaryText} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.tipText}>
-                Stay hydrated during workouts. Drink water before, during and after your training session.
-              </Text>
-              <Text style={styles.tipTrainer}>Coach Mike</Text>
-            </View>
+        <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
+        <Text style={s.sub}>10 points a day you log, +5 when you hit protein. New board every Monday.</Text>
+        {error && !board ? <ErrorState onAction={load} /> : null}
+        {!board && !error ? <Skeleton height={280} radius={16} /> : null}
+        {board?.opted_out ? (
+          <Card>
+            <Text style={s.title}>You’re off the board</Text>
+            <Text style={[s.sub, { marginTop: 6 }]}>You chose “I train at home”. Join to earn points with your gym. Members only see points, never weight or meals.</Text>
+            <Btn title="Join the board" onPress={join} style={{ marginTop: 12 }} />
           </Card>
-        </Animated.View>
+        ) : null}
+        {board && !board.opted_out ? (
+          board.rows.length ? (
+            <>
+              <View style={s.podium} accessibilityLabel="Top three this week">
+                {PODIUM.map((p, i) => {
+                  const r = [board.podium[1], board.podium[0], board.podium[2]][i];
+                  if (!r) return <View key={p.rank} style={{ flex: 1 }} />;
+                  return (
+                    <View key={p.rank} style={s.podCol} accessible accessibilityLabel={`Rank ${r.rank}: ${r.name}, ${r.points} points${r.is_me ? ", you" : ""}`}>
+                      <Avatar initials={r.initials} bg={colors.surface} fg={colors.text} size={44} border={colors.line} />
+                      <Text style={s.podName} numberOfLines={1}>
+                        {r.is_me ? "You" : r.name}
+                      </Text>
+                      <View style={[s.podBlock, { height: p.h }]}>
+                        <View style={{ height: 8, backgroundColor: p.col, alignSelf: "stretch" }} />
+                        <Text style={[s.podRank, { color: p.col }]}>{r.rank}</Text>
+                        <Text style={s.podPts}>{r.points} pts</Text>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
+              {rest.length ? (
+                <Card pad={6}>
+                  <View style={{ gap: 4 }}>
+                    {rest.map((r) => {
+                      const me = r.is_me;
+                      const fg = me ? palette.ink : colors.text;
+                      return (
+                        <View key={r.user_id} style={[s.row, me ? s.meRow : null]} testID={me ? "board-me" : undefined}>
+                          <Text style={[s.rank, { color: fg }]}>{r.rank}</Text>
+                          <Avatar initials={r.initials} bg={palette.ink} fg={palette.chalk} size={38} />
+                          <View style={{ flex: 1, minWidth: 0 }}>
+                            <Text style={[s.name, { color: fg }]} numberOfLines={1}>
+                              {me ? `${r.name.split(" ")[0]} (you)` : r.name}
+                            </Text>
+                            <Text style={[s.win, { color: me ? palette.ink : colors.textMuted }]} numberOfLines={1}>
+                              {r.win}
+                            </Text>
+                          </View>
+                          <Text style={[s.pts, { color: fg }]}>{r.points}</Text>
+                          <Bump row={r} onPress={() => bump(r)} />
+                        </View>
+                      );
+                    })}
+                  </View>
+                </Card>
+              ) : null}
+              {board.podium.some((p) => !p.is_me) ? (
+                <View style={s.bumpRow}>
+                  {board.podium.filter((p) => !p.is_me).map((p) => (
+                    <View key={p.user_id} style={s.bumpPod}>
+                      <Text style={s.win} numberOfLines={1}>
+                        {p.name}
+                      </Text>
+                      <Bump row={p} onPress={() => bump(p)} />
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <EmptyState title="No points yet this week" message="Log a meal to get on the board. 10 points a day, +5 when you hit protein." />
+          )
+        ) : null}
+        {board ? (
+          <View style={s.tip}>
+            <Avatar initials={board.coach.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()} bg={palette.sun} fg={palette.ink} size={40} />
+            <View style={{ flex: 1 }}>
+              <Text style={[s.tipHead, { color: colors.onViolet }]}>{board.coach.name.toUpperCase()} · TIP</Text>
+              <Text style={[s.tipText, { color: colors.onViolet }]}>{board.coach.tip}</Text>
+            </View>
+          </View>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  scrollContent: { paddingBottom: spacing.xxxl },
-  header: { paddingHorizontal: gutter, paddingTop: spacing.lg, paddingBottom: spacing.xl },
-  overline: { ...type.overline, color: colors.textTertiary, textTransform: "uppercase" },
-  gymRow: { flexDirection: "row", alignItems: "center", gap: spacing.lg, marginTop: spacing.md },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoText: { fontFamily: fonts.display, fontSize: 34, color: colors.onPrimary },
-  gymName: { ...type.title1, color: colors.textPrimary, textTransform: "uppercase" },
-  locRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 2 },
-  gymLocation: { ...type.subhead, color: colors.textSecondary },
-  section: { marginTop: spacing.xl },
-  sectionPad: { paddingHorizontal: gutter },
-  aboutDescription: { ...type.body, color: colors.textSecondary },
-  tipCard: { flexDirection: "row", gap: spacing.md, alignItems: "flex-start" },
-  tipIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: "center", justifyContent: "center" },
-  tipText: { ...type.body, color: colors.textPrimary },
-  tipTrainer: { ...type.footnote, color: colors.textTertiary, marginTop: spacing.sm },
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  sub: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: -4 },
+  title: { fontFamily: fonts.display, fontSize: 22, textTransform: "uppercase", color: colors.text },
+  podium: { flexDirection: "row", alignItems: "flex-end", gap: 8, borderBottomWidth: 2, borderBottomColor: colors.line },
+  podCol: { flex: 1, alignItems: "center", gap: 6 },
+  podName: { fontFamily: fonts.bold, fontSize: 14, color: colors.text },
+  podBlock: { alignSelf: "stretch", borderTopLeftRadius: 14, borderTopRightRadius: 14, backgroundColor: palette.ink, overflow: "hidden", alignItems: "center" },
+  podRank: { fontFamily: fonts.display, fontSize: 44, lineHeight: 50, marginTop: 4 },
+  podPts: { fontFamily: fonts.bold, fontSize: 13, color: palette.chalk },
+  row: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8, paddingHorizontal: 10, borderRadius: 14 },
+  meRow: { backgroundColor: palette.orange, borderWidth: 2, borderBottomWidth: 5, borderColor: palette.ink },
+  rank: { width: 22, fontFamily: fonts.display, fontSize: 24 },
+  name: { fontFamily: fonts.bold, fontSize: 16 },
+  win: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
+  pts: { fontFamily: fonts.display, fontSize: 22, marginRight: 2 },
+  bump: { height: 48, minWidth: 64, paddingHorizontal: 10, borderRadius: 14, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.background, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  bumpText: { fontFamily: fonts.bold, fontSize: 15 },
+  bumpRow: { flexDirection: "row", gap: 8 },
+  bumpPod: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 6, paddingLeft: 10, borderRadius: 14, backgroundColor: colors.surface2 },
+  tip: { flexDirection: "row", gap: 12, alignItems: "flex-start", paddingVertical: 12, paddingHorizontal: 14, borderRadius: 16, backgroundColor: colors.violet, borderWidth: 2, borderBottomWidth: 6, borderColor: colors.line, borderBottomColor: colors.shadowEdge },
+  tipHead: { fontFamily: fonts.bold, fontSize: 13, letterSpacing: 1.3 },
+  tipText: { fontFamily: fonts.medium, fontSize: 15, lineHeight: 21, marginTop: 4 },
 });
