@@ -437,3 +437,55 @@ def test_single_alembic_head():
 
     heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
     assert heads == ["20261215_000017"]
+
+
+def _seed_badges(db):
+    from app.services.achievement_system import BADGE_DEFINITIONS
+
+    for d in BADGE_DEFINITIONS.values():
+        db.add(Badge(name=d["name"], description=d["description"], tier=d["tier"], icon=d["icon"], unlock_condition="x"))
+    db.commit()
+
+
+def test_photo_and_voice_badges_unlock(client, db, gym):
+    _seed_badges(db)
+    u = make_user(db, gym)
+    r = client.post("/meals", json={"protein": 20, "carbs": 20, "fats": 5, "source": "photo"}, headers=auth(u))
+    names = [b["name"] for b in r.json()["gamification"]["badges_unlocked"]]
+    assert "Photo Finish" in names and "Say It" not in names
+    r = client.post("/meals", json={"protein": 20, "carbs": 20, "fats": 5, "source": "voice"}, headers=auth(u))
+    assert "Say It" in [b["name"] for b in r.json()["gamification"]["badges_unlocked"]]
+    badges = {x["key"]: x for x in client.get("/gamification/badges", headers=auth(u)).json()["badges"]}
+    assert len(badges) == 14
+    assert badges["protein_30"]["progress"]["goal"] == 30 and badges["iron_week"]["progress"] is None
+
+
+def test_iron_week_for_last_weeks_leader(client, db, gym):
+    _seed_badges(db)
+    me = make_user(db, gym, email="me@example.com")
+    other = make_user(db, gym, email="o@example.com")
+    today = local_today(me)
+    last_monday = today - timedelta(days=today.weekday() + 7)
+    add_meal(db, me, last_monday, protein=150)
+    add_meal(db, me, last_monday + timedelta(days=1), protein=150)
+    add_meal(db, other, last_monday, protein=10)
+    r = client.post("/meals", json={"protein": 20, "carbs": 20, "fats": 5}, headers=auth(me))
+    assert "Iron Week" in [b["name"] for b in r.json()["gamification"]["badges_unlocked"]]
+    r = client.post("/meals", json={"protein": 20, "carbs": 20, "fats": 5}, headers=auth(other))
+    assert "Iron Week" not in [b["name"] for b in r.json()["gamification"]["badges_unlocked"]]
+
+
+def test_desi_protein_counts_veg_days(db, gym):
+    from app.services.achievement_system import _count_veg_protein_days
+    from app.models.models import XPLog
+
+    u = make_user(db, gym)
+    today = local_today(u)
+    for i in range(12):
+        d = today - timedelta(days=i + 1)
+        food = "chicken_curry" if i < 2 else "paneer_bhurji"
+        m = add_meal(db, u, d, protein=150)
+        m.items = [{"food_id": food, "quantity": 1}]
+        db.add(XPLog(user_id=u.id, gym_id=gym.id, delta=50, action_type="daily_goal", reason=f"daily_goal:{d.isoformat()}"))
+    db.commit()
+    assert _count_veg_protein_days(db, u) == 10

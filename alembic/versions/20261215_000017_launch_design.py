@@ -61,8 +61,21 @@ def upgrade() -> None:
     op.create_index("ix_fist_bump_to_user_id", "fist_bump", ["to_user_id"])
     op.create_index("ix_fist_bump_week", "fist_bump", ["week"])
 
+    # Badges shown in the Trophy room
+    op.execute(
+        """
+        INSERT INTO badge (name, description, tier, icon, unlock_condition) VALUES
+        ('Photo Finish', 'First meal logged by photo', 'bronze', '📸', 'photo_meals >= 1'),
+        ('Say It', 'First meal logged by voice', 'bronze', '🎙️', 'voice_meals >= 1'),
+        ('Protein 30', '30 days on protein', 'gold', '🥩', 'daily_goals >= 30'),
+        ('Desi Protein', '10 protein days on veg food', 'silver', '🌿', 'veg_protein_days >= 10'),
+        ('Iron Week', 'Top of your gym board for a week', 'gold', '🏋️', 'board_rank_1_week')
+        """
+    )
+
 
 def downgrade() -> None:
+    op.execute("DELETE FROM badge WHERE name IN ('Photo Finish', 'Say It', 'Protein 30', 'Desi Protein', 'Iron Week')")
     op.drop_table("fist_bump")
     op.drop_table("weight_log")
     op.drop_table("daily_checkin")

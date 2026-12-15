@@ -169,21 +169,21 @@ def get_badges(
 
 def _badge_progress(db: Session, user: User) -> dict:
     """(current, goal) for each badge, so locked ones can show a progress bar."""
+    from app.services.achievement_system import BADGE_GOALS, _count_meals_by_source, _count_veg_protein_days
+
     level = calculate_level(user.total_xp or 0)
     streak = user.current_streak or 0
     meals = _get_meal_count(db, user)
     goals = _count_daily_goals_completed(db, user)
-    return {
-        "first_meal": (meals, 1),
-        "consistent_logger": (meals, 50),
-        "macro_master": (goals, 10),
-        "week_warrior": (streak, 7),
-        "month_champion": (streak, 30),
-        "century_club": (streak, 100),
-        "level_10": (level, 10),
-        "level_20": (level, 20),
-        "level_50": (level, 50),
+    current = {
+        "first_meal": meals, "consistent_logger": meals, "macro_master": goals,
+        "week_warrior": streak, "month_champion": streak, "century_club": streak,
+        "level_10": level, "level_20": level, "level_50": level,
+        "photo_finish": _count_meals_by_source(db, user, "photo"),
+        "say_it": _count_meals_by_source(db, user, "voice"),
+        "protein_30": goals, "desi_protein": _count_veg_protein_days(db, user),
     }
+    return {k: (current[k], g) for k, g in BADGE_GOALS.items()}
 
 
 @router.get("/streak")
