@@ -11,6 +11,10 @@ import { Ic, IcName } from "../../components/launch/Ic";
 import { Avatar, Card, Hero, Overline, ScreenHead } from "../../components/launch/Kit";
 import { Dialog } from "../../components/launch/Dialog";
 import { ErrorState, Skeleton } from "../../components/ui";
+import { AppearancePicker } from "../../components/fun/AppearancePicker";
+import { XPBar } from "../../components/fun/XPBar";
+import { apiService } from "../../services/api";
+import { xpSeen } from "../../utils/level";
 
 function Row({ icon, title, sub, onPress, testID, tone }: { icon: IcName; title: string; sub?: string; onPress: () => void; testID?: string; tone?: string }) {
   return (
@@ -31,7 +35,24 @@ export default function You() {
   const router = useRouter();
   const profile = useProfile((p) => p.profile);
   const [confirmOut, setConfirmOut] = useState(false);
-  useFocusEffect(useCallback(() => void useProfile.getState().load(), []));
+  const [xp, setXp] = useState<{ from: number | null; to: number } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      useProfile.getState().load();
+      let live = true;
+      Promise.all([apiService.getGamificationProfile(), xpSeen.get()])
+        .then(([g, seen]) => {
+          if (!live) return;
+          const to = g.total_xp || 0;
+          setXp({ from: seen === null ? null : Math.min(seen, to), to });
+          xpSeen.set(to);
+        })
+        .catch(() => {});
+      return () => {
+        live = false;
+      };
+    }, [])
+  );
 
   const logout = async () => {
     haptics.medium();
@@ -68,6 +89,11 @@ export default function You() {
               </Text>
             </View>
           </View>
+          {xp ? (
+            <View style={{ marginTop: 14 }}>
+              <XPBar key={`${xp.from}-${xp.to}`} from={xp.from} to={xp.to} onInk testID="you-xp" />
+            </View>
+          ) : null}
           <View style={s.stats}>
             <View style={s.stat}>
               <Overline color={palette.sun} size={12}>
@@ -90,6 +116,8 @@ export default function You() {
           <Row icon="share" title="Share your week" sub="Story cards for Instagram and WhatsApp" onPress={() => router.push("/share")} tone={palette.pink} testID="you-share" />
           <Row icon="sparkle" title="AI coach" sub="Ask about food, protein, your week" onPress={() => router.push("/(tabs)/ai-coach")} tone={palette.ice} />
         </Card>
+
+        <AppearancePicker />
 
         <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/paywall" } as any)} style={s.pro} testID="you-pro">
           <View style={{ flex: 1 }}>

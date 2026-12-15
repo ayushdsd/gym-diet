@@ -7,6 +7,8 @@ import { useMeals } from '../../store/useMeals';
 import { useUI } from '../../store/useUI';
 import { haptics } from '../../utils/haptics';
 import { Pill, Stamp } from '../launch/Kit';
+import { XPBar } from '../fun/XPBar';
+import { xpSeen } from '../../utils/level';
 
 const SHOW_MS = 7000;
 
@@ -18,13 +20,17 @@ export function LoggedToast() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => useUI.getState().showToast(null), SHOW_MS);
+    const g = toast.gamification;
+    if (g && typeof g.new_total_xp === 'number') xpSeen.set(g.new_total_xp);
+    // A level up needs a little longer on screen to play out
+    const t = setTimeout(() => useUI.getState().showToast(null), g?.level_up ? SHOW_MS + 1500 : SHOW_MS);
     return () => clearTimeout(t);
   }, [toast]);
 
   if (!toast) return null;
   const badge = toast.gamification?.badges_unlocked?.[0];
-  const levelUp = toast.gamification?.level_up ? toast.gamification.new_level : null;
+  const g = toast.gamification;
+  const hasXp = !!g && typeof g.new_total_xp === 'number' && toast.xp > 0;
 
   const undo = async () => {
     setUndoing(true);
@@ -61,12 +67,12 @@ export function LoggedToast() {
             <Text style={s.undoText}>{undoing ? 'Undoing…' : 'Undo'}</Text>
           </Pressable>
         </View>
-        {badge || levelUp ? (
-          <Text style={s.extra}>
-            {levelUp ? `Level ${levelUp} unlocked. ` : ''}
-            {badge ? `New badge: ${badge.name}.` : ''}
-          </Text>
+        {hasXp && g ? (
+          <View style={{ marginTop: 10 }}>
+            <XPBar from={g.new_total_xp - toast.xp} to={g.new_total_xp} compact delay={350} testID="toast-xp" />
+          </View>
         ) : null}
+        {badge ? <Text style={s.extra}>New badge: {badge.name}.</Text> : null}
       </View>
     </Animated.View>
   );

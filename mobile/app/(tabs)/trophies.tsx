@@ -6,6 +6,7 @@ import { colors, fonts, palette } from "../../constants/theme";
 import { apiService, Badge, GamificationProfile } from "../../services/api";
 import { BadgeCard, Rarity, rarityOf } from "../../components/launch/BadgeCard";
 import { Bar, Card, Chip, IconBtn, ScreenHead } from "../../components/launch/Kit";
+import { XPBar } from "../../components/fun/XPBar";
 import { ErrorState, Skeleton } from "../../components/ui";
 
 export default function Trophies() {
@@ -48,21 +49,7 @@ export default function Trophies() {
         {!badges && !error ? <Skeleton height={300} radius={16} /> : null}
         {gp ? (
           <Card pad={12}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <View style={s.lvl}>
-                <Text style={[s.lvlSmall, { color: colors.onViolet }]}>LEVEL</Text>
-                <Text style={[s.lvlNum, { color: colors.onViolet }]}>{gp.current_level}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-                  <Text style={s.xp}>{gp.total_xp.toLocaleString("en-IN")} XP</Text>
-                  <Text style={s.toNext}>
-                    {gp.xp_to_next_level} to level {gp.current_level + 1}
-                  </Text>
-                </View>
-                <Bar pct={gp.level_progress_percentage} color={palette.orange} track={colors.track} h={10} style={{ marginTop: 8 }} />
-              </View>
-            </View>
+            <XPBar from={null} to={gp.total_xp || 0} testID="trophy-xp" />
           </Card>
         ) : null}
         {badges ? (

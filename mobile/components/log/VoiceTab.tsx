@@ -9,6 +9,7 @@ import { haptics } from '../../utils/haptics';
 import { audioFormat } from '../../utils/media';
 import { Ic } from '../launch/Ic';
 import { Card, Chip, Overline } from '../launch/Kit';
+import { VoiceBlobs } from '../fun/VoiceBlobs';
 
 export type VoiceLang = 'hinglish' | 'en' | 'hi';
 const MAX_MS = 30_000;
@@ -54,11 +55,17 @@ export function VoiceTab({
   const recording = !!state?.isRecording;
   const timer = useRef<any>(null);
 
+  const [level, setLevel] = useState(0);
   useEffect(() => {
-    if (!recording) return;
+    if (!recording) {
+      setLevel(0);
+      return;
+    }
     // metering is in dBFS (about -60 quiet .. 0 loud)
     const db = typeof state.metering === 'number' ? state.metering : -40;
-    const h = Math.max(8, Math.min(48, Math.round(((db + 60) / 60) * 48)));
+    const v = Math.max(0, Math.min(1, (db + 55) / 50));
+    setLevel(v);
+    const h = Math.max(8, Math.min(48, Math.round(8 + v * 40)));
     setBars((b) => [...b.slice(1), h]);
   }, [state?.metering, recording]);
 
@@ -101,6 +108,8 @@ export function VoiceTab({
   return (
     <View style={{ gap: 14 }}>
       <View style={s.micWrap}>
+        <View style={s.micStage}>
+        <VoiceBlobs level={level} active={recording} />
         <Pressable
           testID="mic"
           accessibilityRole="button"
@@ -123,6 +132,7 @@ export function VoiceTab({
             </>
           )}
         </Pressable>
+        </View>
         <Text style={s.state} accessibilityLiveRegion="polite">
           {label}
         </Text>
@@ -145,6 +155,7 @@ export function VoiceTab({
 
 const s = StyleSheet.create({
   micWrap: { alignItems: 'center', gap: 16, paddingVertical: 8 },
+  micStage: { width: 232, height: 196, alignItems: 'center', justifyContent: 'center' },
   mic: {
     width: 148,
     height: 148,

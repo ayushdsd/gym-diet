@@ -3,8 +3,9 @@
  * last week's protein bars, opt-in private weight and a training note.
  */
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect } from "expo-router";
 import { colors, fonts, isDark, palette } from "../../constants/theme";
 import { apiService, Checkin, Consistency, WeightResponse } from "../../services/api";
@@ -34,7 +35,6 @@ export default function Progress() {
   const [error, setError] = useState(false);
   const [checkin, setCheckin] = useState<Checkin | null>(null);
   const [weight, setWeight] = useState<WeightResponse | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
   const [weightOpen, setWeightOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
   const [kg, setKg] = useState("");
@@ -151,20 +151,7 @@ export default function Progress() {
   const lw = data?.last_week;
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: g }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await load(month);
-              setRefreshing(false);
-            }}
-            tintColor={colors.primary}
-          />
-        }
-      >
+      <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: g }} onRefresh={() => load(month)}>
         <ScreenHead over="Your consistency" title="Progress" />
         {error && !data ? <ErrorState onAction={() => load(month)} message="Pull down to try again." /> : null}
         {!data && !error ? <Skeleton height={330} radius={16} /> : null}
@@ -268,7 +255,7 @@ export default function Progress() {
             </Card>
           </Pressable>
         </View>
-      </ScrollView>
+      </LiftScrollView>
 
       <Dialog visible={weightOpen} title="Today's weight" onClose={() => setWeightOpen(false)} primary="Save" onPrimary={saveWeight} busy={busy}>
         <TextInput value={kg} onChangeText={setKg} keyboardType="decimal-pad" placeholder="72.5" placeholderTextColor={colors.textMuted} style={fieldStyle} accessibilityLabel="Weight in kilograms" autoFocus />

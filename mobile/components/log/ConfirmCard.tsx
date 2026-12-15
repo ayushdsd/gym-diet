@@ -9,6 +9,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { colors, fonts, isDark } from '../../constants/theme';
 import type { Food, MealItem } from '../../services/api';
 import { useFoods } from '../../store/useFoods';
@@ -96,6 +97,7 @@ export function ConfirmCard({
   stamp?: boolean;
   compact?: boolean;
 }) {
+  const reduce = useReducedMotion();
   const foods = useFoods((s) => s.foods);
   const byId = useFoods((s) => s.byId);
   const [adding, setAdding] = useState(false);
@@ -132,7 +134,12 @@ export function ConfirmCard({
     <View style={s.card} testID="confirm-card">
       {stamp ? <Stamp size={30} style={s.stamp} /> : null}
       {items.map((it, i) => (
-        <View key={`${it.food_id || it.name}-${i}`} style={[s.row, i ? s.rowLine : null]}>
+        <Animated.View
+          key={`${it.food_id || it.name}-${i}`}
+          // F4: foods pop in one after another as the meal is understood
+          entering={reduce ? undefined : FadeInDown.delay(Math.min(i, 6) * 110).duration(260)}
+          style={[s.row, i ? s.rowLine : null]}
+        >
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={s.name} numberOfLines={1}>
               {shortName(it.name)}
@@ -154,7 +161,7 @@ export function ConfirmCard({
             </Pressable>
           </View>
           <Stepper value={formatQuantity(it.quantity)} onMinus={() => step(i, -1)} onPlus={() => step(i, 1)} what={shortName(it.name)} />
-        </View>
+        </Animated.View>
       ))}
       {!items.length ? <Text style={[s.unit, { paddingVertical: 14 }]}>No items left. Add one below.</Text> : null}
 

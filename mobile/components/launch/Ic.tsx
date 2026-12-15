@@ -50,7 +50,9 @@ export type IcName =
   | 'keyboard'
   | 'sparkle'
   | 'cal'
-  | 'gift';
+  | 'gift'
+  | 'moon'
+  | 'phone';
 
 const hidden: object = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' };
 
@@ -98,6 +100,8 @@ const SHAPES: Record<IcName, React.ReactNode> = {
   'keyboard': <><Rect x={2} y={6} width={20} height={12} rx={2} /><Path d="M6 10h0M10 10h0M14 10h0M18 10h0M7 14h10" /></>,
   'sparkle': <><Path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /></>,
   'cal': <><Rect x={3} y={5} width={18} height={16} rx={2} /><Path d="M3 10h18M8 3v4M16 3v4" /></>,
+  'moon': <><Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></>,
+  'phone': <><Rect x={6} y={2} width={12} height={20} rx={3} /><Path d="M10.5 18h3" /></>,
   'gift': <><Rect x={3} y={8} width={18} height={13} rx={1} /><Path d="M3 12h18M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z" /></>,
 };
 

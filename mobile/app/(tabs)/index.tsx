@@ -1,9 +1,10 @@
 /**
  * Today: the bento. Protein is the hero number; calories are a neutral guide.
  */
-import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect, useRouter } from "expo-router";
 import { colors, fonts, isDark, palette } from "../../constants/theme";
 import { apiService, Board, Checkin, FoodStyle, RecentMeal, StreakSummary } from "../../services/api";
@@ -15,7 +16,9 @@ import { haptics } from "../../utils/haptics";
 import { applyMealSaved } from "../../utils/mealSaved";
 import { dayLabel, mealLabel, mealTypeNow, nextMeal, to12h } from "../../utils/mealTimes";
 import { Ic, IcName } from "../../components/launch/Ic";
-import { Card, Chip, Hero, Overline, Ring } from "../../components/launch/Kit";
+import { Card, Chip, Hero, Overline } from "../../components/launch/Kit";
+import { ShakerMeter } from "../../components/fun/ShakerMeter";
+import { WaterTile } from "../../components/fun/WaterTile";
 import { SlamNumber } from "../../components/power/Power";
 import { LoggedToast } from "../../components/log/LoggedToast";
 import { mealTitle } from "../../components/log/useSaveMeal";
@@ -106,7 +109,6 @@ export default function Today() {
   const [recent, setRecent] = useState<RecentMeal[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
   const [repeating, setRepeating] = useState<number | null>(null);
 
   const load = useCallback(async () => {
@@ -116,7 +118,7 @@ export default function Today() {
         useMeals.getState().refreshToday(),
         apiService.getStreak().then(setStreak).catch(() => {}),
         apiService.getBoard().then(setBoard).catch(() => {}),
-        apiService.getCheckin().then(setCheckin).catch(() => {}),
+        apiService.getCheckin().then((c) => { water.current = c.water_glasses; setCheckin(c); }).catch(() => {}),
         apiService.getRecentMeals().then((r) => setRecent(r.recent || [])).catch(() => {}),
       ]);
       if (!p) throw new Error("profile");
@@ -139,21 +141,26 @@ export default function Today() {
     }, [loaded])
   );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    await load();
-    setRefreshing(false);
-  };
-
+  // Quick taps stack up: count from the latest value, not the last render's
+  const water = useRef<number | null>(null);
+  if (checkin && water.current === null) water.current = checkin.water_glasses;
   const addWater = async (delta: number) => {
     if (!checkin) return;
-    const next = Math.max(0, Math.min(30, checkin.water_glasses + delta));
-    haptics.light();
-    setCheckin({ ...checkin, water_glasses: next });
+    const next = Math.max(0, Math.min(30, (water.current ?? checkin.water_glasses) + delta));
+    if (next === water.current) return;
+    water.current = next;
+    setCheckin((c) => (c ? { ...c, water_glasses: next } : c));
     try {
-      setCheckin(await apiService.updateCheckin({ water_glasses: next }));
+      const res = await apiService.updateCheckin({ water_glasses: next });
+      if (water.current === res.water_glasses) setCheckin(res);
     } catch {
-      setCheckin(checkin);
+      apiService
+        .getCheckin()
+        .then((c) => {
+          water.current = c.water_glasses;
+          setCheckin(c);
+        })
+        .catch(() => {});
     }
   };
 
@@ -216,10 +223,7 @@ export default function Today() {
 
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 120, gap }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} />}
-      >
+      <LiftScrollView testID="today-scroll" contentContainerStyle={{ padding: 16, paddingBottom: 120, gap }} onRefresh={load}>
         <View style={s.head}>
           <View style={{ flex: 1 }}>
             <Overline>{dayLabel()}</Overline>
@@ -245,10 +249,7 @@ export default function Today() {
               <SlamNumber value={protein} style={[s.heroNum, { fontSize: big, lineHeight: Math.round(big * 1.12) }]} testID="protein-today" />
               <Text style={s.heroG}>G</Text>
             </View>
-            <Ring pct={pct} size={ringSize} sw={14} track={colors.heroTrack}>
-              <Text style={s.ringPct}>{pct}%</Text>
-              <Text style={s.ringSub}>of target</Text>
-            </Ring>
+            <ShakerMeter value={protein} target={target} height={ringSize} />
           </View>
           <Text style={s.heroLine}>{proteinLine(protein, target, profile.food_style)}</Text>
         </Hero>
@@ -308,17 +309,7 @@ export default function Today() {
             a11y={me ? `Gym board: rank ${me.rank}, ${me.points} points` : "Gym board"}
             testID="gym-tile"
           />
-          <SmallTile
-            icon="drop"
-            label="Water"
-            value={`${checkin?.water_glasses ?? 0}/${checkin?.water_goal ?? 8}`}
-            sub="glasses"
-            onPress={() => addWater(1)}
-            onLongPress={() => addWater(-1)}
-            a11y={`Water: ${checkin?.water_glasses ?? 0} of ${checkin?.water_goal ?? 8} glasses. Tap to add a glass`}
-            hint="Long press to take one away"
-            testID="water-tile"
-          />
+          <WaterTile glasses={checkin?.water_glasses ?? 0} goal={checkin?.water_goal ?? 8} onAdd={() => addWater(1)} onRemove={() => addWater(-1)} />
           <SmallTile
             icon="clock"
             label="Next"
@@ -376,7 +367,7 @@ export default function Today() {
           </Card>
         ) : null}
         {error ? <Text style={s.err}>Some numbers couldn’t load. Pull down to retry.</Text> : null}
-      </ScrollView>
+      </LiftScrollView>
       <LoggedToast />
     </SafeAreaView>
   );

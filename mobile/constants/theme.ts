@@ -13,7 +13,8 @@
  * - Macro colours only ever mean their macro; *Fill versions are for bars and dots.
  * - Never use fontWeight with these fonts: pick the family from `fonts` (Android needs it).
  */
-import { Appearance, Platform, TextStyle, ViewStyle } from 'react-native';
+import { Platform, TextStyle, ViewStyle } from 'react-native';
+import { getThemePref, resolveDark, ThemePref } from '../utils/themePref';
 
 export const palette = {
   paper: '#F4EEE5',
@@ -49,10 +50,12 @@ export const palette = {
 export const sunset = [palette.violet, palette.pink, palette.orange, palette.sun] as const;
 
 /**
- * Light (R1 "Golden Hour Pro") and dark (R2 "Night Session") follow the phone's setting,
- * read once when the app starts.
+ * Light (R1 "Golden Hour Pro") and dark (R2 "Night Session"). The user picks Light, Dark or
+ * Auto (follow the phone) in You > Appearance; it's read once when the app starts, and a
+ * change reloads the app (utils/themePref.ts).
  */
-export const isDark = Appearance.getColorScheme() === 'dark';
+export const themePref: ThemePref = getThemePref();
+export const isDark = resolveDark(themePref);
 
 const light = {
   background: palette.paper,

@@ -3,17 +3,17 @@
  * Never shows weight or what anyone ate.
  */
 import React, { useCallback, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect } from "expo-router";
 import { colors, fonts, palette } from "../../constants/theme";
 import { apiService, Board, BoardRow } from "../../services/api";
 import { useProfile } from "../../store/useProfile";
 import { useUI } from "../../store/useUI";
-import { haptics } from "../../utils/haptics";
-import { Ic } from "../../components/launch/Ic";
 import { Avatar, Btn, Card, ScreenHead } from "../../components/launch/Kit";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
+import { FistBump } from "../../components/fun/FistBump";
 
 const PODIUM = [
   { rank: 2, h: 92, col: palette.pink },
@@ -22,22 +22,7 @@ const PODIUM = [
 ];
 
 function Bump({ row, onPress }: { row: BoardRow; onPress: () => void }) {
-  const me = row.is_me;
-  const on = row.bumped_by_me;
-  const fg = me ? palette.sun : on ? palette.ink : colors.text;
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={me ? `${row.bumps} fist bumps for you` : `${on ? "Take back fist bump for" : "Fist bump"} ${row.name}, ${row.bumps} so far`}
-      accessibilityState={{ selected: on, disabled: me }}
-      disabled={me}
-      onPress={onPress}
-      style={[s.bump, me ? { backgroundColor: palette.ink, borderColor: palette.ink } : on ? { backgroundColor: palette.sun, borderColor: colors.line } : null]}
-    >
-      <Ic name="fist" color={fg} size={20} sw={2} />
-      <Text style={[s.bumpText, { color: fg }]}>{row.bumps}</Text>
-    </Pressable>
-  );
+  return <FistBump name={row.name} bumps={row.bumps} on={row.bumped_by_me} me={row.is_me} onPress={onPress} testID={`bump-${row.user_id}`} />;
 }
 
 export default function Gym() {
@@ -45,7 +30,6 @@ export default function Gym() {
   const profile = useProfile((p) => p.profile);
   const [board, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -59,7 +43,6 @@ export default function Gym() {
 
   const bump = async (row: BoardRow) => {
     if (!board) return;
-    haptics.medium();
     const flip = (r: BoardRow) => (r.user_id === row.user_id ? { ...r, bumped_by_me: !r.bumped_by_me, bumps: r.bumps + (r.bumped_by_me ? -1 : 1) } : r);
     setBoard({ ...board, rows: board.rows.map(flip), podium: board.podium.map(flip) });
     try {
@@ -79,10 +62,7 @@ export default function Gym() {
   const rest = board ? board.rows.filter((r) => !board.podium.some((p) => p.user_id === r.user_id)) : [];
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} tintColor={colors.primary} />}
-      >
+      <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }} onRefresh={load}>
         <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
         <Text style={s.sub}>10 points a day you log, +5 when you hit protein. New board every Monday.</Text>
         {error && !board ? <ErrorState onAction={load} /> : null}
@@ -168,7 +148,7 @@ export default function Gym() {
             </View>
           </View>
         ) : null}
-      </ScrollView>
+      </LiftScrollView>
     </SafeAreaView>
   );
 }
