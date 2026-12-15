@@ -41,9 +41,13 @@ def weekly_averages(rows: Iterable, days: int = 7) -> Dict[str, float]:
 
 # Activity factor for regular gym-goers (lightly-to-moderately active).
 ACTIVITY_FACTOR = 1.45
-GOAL_CALORIE_FACTOR = {"fat_loss": 0.8, "maintenance": 1.0, "muscle_gain": 1.1}
-# Protein per kg of body weight. Higher when cutting to keep muscle.
-PROTEIN_G_PER_KG = {"fat_loss": 2.0, "maintenance": 1.6, "muscle_gain": 1.8}
+GOAL_CALORIE_FACTOR = {"fat_loss": 0.8, "maintenance": 1.0, "muscle_gain": 1.1, "recomp": 0.92}
+# Protein per kg of body weight. Higher when cutting (or recomping) to keep muscle.
+PROTEIN_G_PER_KG = {"fat_loss": 2.0, "maintenance": 1.6, "muscle_gain": 1.8, "recomp": 2.0}
+# Limits for a protein target the user sets by hand (g per kg of body weight)
+PROTEIN_MIN_G_PER_KG = 0.8
+PROTEIN_MAX_G_PER_KG = 3.0
+PROTEIN_ABS_MIN, PROTEIN_ABS_MAX = 40, 300
 FAT_SHARE = 0.25  # 25% of calories from fat; carbs get the rest
 
 
@@ -64,6 +68,34 @@ def calculate_targets(gender: str, age: int, height_cm: int, weight_kg: int, goa
     calories = max(1200, calories)
     protein = round(weight_kg * PROTEIN_G_PER_KG.get(goal_type, 1.6))
     protein = min(protein, round(calories * 0.35 / 4))
+    fats = round(calories * FAT_SHARE / 9)
+    carbs = max(0, round((calories - protein * 4 - fats * 9) / 4))
+    return {"calories": calories, "protein": protein, "carbs": carbs, "fats": fats}
+
+
+def bmr(gender: str, age: int, height_cm: int, weight_kg: int) -> float:
+    base = 10 * weight_kg + 6.25 * height_cm - 5 * age
+    return base + 5 if gender == "male" else base - 161
+
+
+def protein_bounds(weight_kg: int | None) -> tuple[int, int]:
+    """The range a user may set their own protein target in."""
+    if not weight_kg:
+        return PROTEIN_ABS_MIN, PROTEIN_ABS_MAX
+    lo = max(PROTEIN_ABS_MIN, round(weight_kg * PROTEIN_MIN_G_PER_KG))
+    hi = min(PROTEIN_ABS_MAX, round(weight_kg * PROTEIN_MAX_G_PER_KG))
+    return lo, max(lo, hi)
+
+
+def calorie_floor(gender: str | None, age: int | None, height_cm: int | None, weight_kg: int | None) -> int:
+    """Lowest calorie guide we allow: never below 1,200 or the user's resting needs (BMR)."""
+    if gender and age and height_cm and weight_kg:
+        return max(1200, round(bmr(gender, age, height_cm, weight_kg) / 10) * 10)
+    return 1200
+
+
+def split_macros(calories: int, protein: int) -> dict:
+    """Fats 25% of calories, carbs fill the rest."""
     fats = round(calories * FAT_SHARE / 9)
     carbs = max(0, round((calories - protein * 4 - fats * 9) / 4))
     return {"calories": calories, "protein": protein, "carbs": carbs, "fats": fats}

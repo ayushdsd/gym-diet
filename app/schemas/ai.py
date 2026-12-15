@@ -26,3 +26,20 @@ class AIResult(BaseModel):
     carbs: Optional[int] = None
     fats: Optional[int] = None
     reply: str
+
+
+class ParseRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+class PhotoRequest(BaseModel):
+    # Base64 JPEG/PNG/WebP (the app resizes to ~1024 px first)
+    image: str = Field(min_length=16, max_length=9_000_000)
+    note: Optional[str] = Field(default=None, max_length=200)
+
+
+class VoiceRequest(BaseModel):
+    # Base64 audio recorded by the app (m4a on Android and iOS, webm on web)
+    audio: str = Field(min_length=16, max_length=11_000_000)
+    format: str = Field(default="m4a", max_length=8)
+    language: Literal["hinglish", "en", "hi"] = "hinglish"

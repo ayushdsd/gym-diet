@@ -17,7 +17,10 @@ from datetime import datetime, timedelta
 from app.api.deps import get_db, get_current_user
 from app.models.models import User, UserBadge, Badge, XPLog
 from app.services.level_system import calculate_level, calculate_xp_for_next_level
-from app.services.streak_tracker import reconcile_streak
+from app.services.streak_tracker import reconcile_streak, streak_summary
+from app.services.achievement_system import BADGE_DEFINITIONS, _count_daily_goals_completed, _get_meal_count
+
+RARITY = {"bronze": "common", "silver": "rare", "gold": "legendary"}
 
 router = APIRouter()
 
@@ -131,20 +134,64 @@ def get_badges(
         .all()
     )
     
+    # How many members of the user's gym own each badge (shown as "12% have it")
+    members = db.query(func.count(User.id)).filter(User.gym_id == user.gym_id).scalar() or 1
+    owners = dict(
+        db.query(UserBadge.badge_id, func.count(UserBadge.id))
+        .join(User, User.id == UserBadge.user_id)
+        .filter(User.gym_id == user.gym_id)
+        .group_by(UserBadge.badge_id)
+        .all()
+    )
+    progress = _badge_progress(db, user)
+
     # Format response
     badges = []
     for badge, unlocked_at in badges_query:
+        key = next((k for k, d in BADGE_DEFINITIONS.items() if d["name"] == badge.name), None)
+        current, goal = progress.get(key, (None, None))
         badges.append({
             "id": badge.id,
+            "key": key,
             "name": badge.name,
             "description": badge.description,
             "tier": badge.tier,
+            "rarity": RARITY.get(badge.tier, "common"),
             "icon": badge.icon,
             "unlocked": unlocked_at is not None,
-            "unlocked_at": unlocked_at.isoformat() if unlocked_at else None
+            "unlocked_at": unlocked_at.isoformat() if unlocked_at else None,
+            "owned_percent": round(owners.get(badge.id, 0) / members * 100),
+            "progress": None if unlocked_at is not None or goal is None else {"current": min(current, goal), "goal": goal},
         })
-    
+
     return {"badges": badges}
+
+
+def _badge_progress(db: Session, user: User) -> dict:
+    """(current, goal) for each badge, so locked ones can show a progress bar."""
+    level = calculate_level(user.total_xp or 0)
+    streak = user.current_streak or 0
+    meals = _get_meal_count(db, user)
+    goals = _count_daily_goals_completed(db, user)
+    return {
+        "first_meal": (meals, 1),
+        "consistent_logger": (meals, 50),
+        "macro_master": (goals, 10),
+        "week_warrior": (streak, 7),
+        "month_champion": (streak, 30),
+        "century_club": (streak, 100),
+        "level_10": (level, 10),
+        "level_20": (level, 20),
+        "level_50": (level, 50),
+    }
+
+
+@router.get("/streak")
+def get_streak(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """The Streak screen: current and best streak, freezes, weekly bands, milestones, repair and festival mode."""
+    reconcile_streak(db, user)
+    db.commit()
+    return streak_summary(db, user)
 
 
 @router.get("/xp-history")
