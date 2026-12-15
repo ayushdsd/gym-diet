@@ -44,8 +44,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     marginBottom: 12,
     borderRadius: 16,
-    backgroundColor: colors.ink,
+    backgroundColor: colors.hero,
   },
-  title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.onInk, textTransform: "uppercase" },
-  sub: { ...type.footnote, color: colors.onInkMuted },
+  title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.onHero, textTransform: "uppercase" },
+  sub: { ...type.footnote, color: colors.onHeroMuted },
 });

@@ -32,7 +32,7 @@ class MealCreate(BaseModel):
     meal_type: Optional[MealType] = None
     # When it was eaten: any time from the start of yesterday until now. Defaults to now.
     eaten_at: Optional[datetime] = None
-    source: Optional[Literal["manual", "food", "ai", "repeat", "favorite"]] = None
+    source: Optional[Literal["manual", "food", "ai", "photo", "voice", "repeat", "favorite"]] = None
 
     @model_validator(mode="after")
     def _macros_or_items(self):

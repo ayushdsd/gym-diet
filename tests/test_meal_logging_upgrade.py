@@ -174,7 +174,7 @@ def test_cannot_edit_someone_elses_meal(client, db, gym):
 
 # --- Goals and targets -----------------------------------------------------
 
-def test_daily_goal_is_protein_and_calories(client, db, gym):
+def test_daily_goal_is_protein(client, db, gym):
     user = make_user(db, gym)  # 150 g protein, 2000 kcal
     # Protein 140 (93%), calories 2004, carbs and fats nowhere near their targets
     r = post_meal(client, user, protein=140, carbs=140, fats=98)

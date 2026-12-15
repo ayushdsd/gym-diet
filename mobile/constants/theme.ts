@@ -14,6 +14,7 @@
  * - Never use fontWeight with these fonts: pick the family from `fonts` (Android needs it).
  */
 import { Platform, TextStyle, ViewStyle } from 'react-native';
+import { getThemePref, resolveDark, ThemePref } from '../utils/themePref';
 
 export const palette = {
   paper: '#F4EEE5',
@@ -42,22 +43,89 @@ export const palette = {
   greenFill: '#2FBF71',
   red: '#B91C1C',
   blue: '#1D5FC4',
+  ice: '#BFE3FF',
 };
 
 /** The sunset stripe, top to bottom */
 export const sunset = [palette.violet, palette.pink, palette.orange, palette.sun] as const;
 
-export const colors = {
-  // Surfaces
+/**
+ * Light (R1 "Golden Hour Pro") and dark (R2 "Night Session"). The user picks Light, Dark or
+ * Auto (follow the phone) in You > Appearance; it's read once when the app starts, and a
+ * change reloads the app (utils/themePref.ts).
+ */
+export const themePref: ThemePref = getThemePref();
+export const isDark = resolveDark(themePref);
+
+const light = {
   background: palette.paper,
   surface: palette.white,
-  surfaceRaised: palette.paper2,
-  surfaceHigh: palette.paper3,
-  cardBackground: palette.white,
-  cardTint: palette.paper2,
-  scrim: 'rgba(13,11,9,0.62)',
+  surface2: '#EDE5DA',
+  surface3: '#E6DCCF',
+  line: palette.ink,
+  shadowEdge: palette.ink,
+  hero: palette.ink,
+  onHero: palette.chalk,
+  onHeroMuted: '#C9BAA9',
+  heroTrack: '#2C2520',
+  heroInset: '#1C1814',
+  text: palette.ink,
+  textMuted: palette.mute,
+  neutral: '#6E6258',
+  primaryText: palette.orangeText,
+  violet: palette.violet,
+  violetText: '#4B2FE0',
+  onViolet: palette.white,
+  violetSoft: '#E4DEFF',
+  track: '#E6DCCF',
+  sheet: palette.paper,
+  field: palette.white,
+  divider: '#E6DCCF',
+  nav: palette.white,
+  scrim: 'rgba(13,11,9,0.55)',
+};
 
-  // Ink (hero cards, tab bar pill, band)
+const dark: typeof light = {
+  background: '#0D0A08',
+  surface: '#231C16',
+  surface2: '#2E251E',
+  surface3: '#3A2F26',
+  line: '#3A2F26',
+  shadowEdge: '#000000',
+  hero: '#19140F',
+  onHero: palette.chalk,
+  onHeroMuted: '#C2B2A2',
+  heroTrack: '#3A2F26',
+  heroInset: '#231C16',
+  text: palette.chalk,
+  textMuted: '#C2B2A2',
+  neutral: '#A89888',
+  primaryText: '#FF8A57',
+  violet: '#8C77FF',
+  violetText: '#A898FF',
+  onViolet: palette.ink,
+  violetSoft: '#2E2650',
+  track: '#3A2F26',
+  sheet: '#19140F',
+  field: '#231C16',
+  divider: '#3A2F26',
+  nav: '#19140F',
+  scrim: 'rgba(0,0,0,0.6)',
+};
+
+const m = isDark ? dark : light;
+
+export const colors = {
+  ...m,
+  // Surfaces
+  background: m.background,
+  surface: m.surface,
+  surfaceRaised: isDark ? m.surface2 : palette.paper2,
+  surfaceHigh: isDark ? m.surface3 : palette.paper3,
+  cardBackground: m.surface,
+  cardTint: isDark ? m.surface2 : palette.paper2,
+
+  // Fixed ink: outlines and text on orange / sun fills (the same in both themes)
   ink: palette.ink,
   inkRaised: palette.ink2,
   inkHigh: palette.ink3,
@@ -68,37 +136,38 @@ export const colors = {
   // Brand
   primary: palette.orange,
   primaryPressed: palette.orangeDeep,
-  primaryText: palette.orangeText,
+  primaryText: m.primaryText,
   onPrimary: palette.ink,
   primarySoft: 'rgba(255,90,31,0.12)',
   primaryLine: palette.orange,
   primaryGradientStart: palette.sun,
   primaryGradientEnd: palette.orange,
-  accent: palette.violet,
+  accent: m.violet,
   sun: palette.sun,
   pink: palette.pink,
+  ice: palette.ice,
 
   // Status (text-safe on paper and white)
-  success: palette.green,
+  success: isDark ? '#6FD99B' : palette.green,
   successFill: palette.greenFill,
   successSoft: 'rgba(47,191,113,0.16)',
-  warning: palette.amberText,
+  warning: isDark ? palette.sun : palette.amberText,
   warningSoft: 'rgba(255,184,28,0.22)',
-  error: palette.red,
-  errorSoft: 'rgba(185,28,28,0.10)',
+  error: isDark ? '#FF8A80' : palette.red,
+  errorSoft: isDark ? 'rgba(255,138,128,0.14)' : 'rgba(185,28,28,0.10)',
 
   // Text
-  textPrimary: palette.ink,
-  textSecondary: palette.mute,
-  textTertiary: palette.mute2,
-  textInverse: palette.chalk,
+  textPrimary: m.text,
+  textSecondary: m.textMuted,
+  textTertiary: isDark ? '#A89888' : palette.mute2,
+  textInverse: isDark ? palette.ink : palette.chalk,
 
   // Macros: text-safe tones, plus bright fills for bars and dots
-  protein: palette.violet,
-  carbs: palette.amberText,
-  fats: palette.pinkText,
-  calories: palette.orangeText,
-  proteinFill: palette.violet,
+  protein: m.violetText,
+  carbs: isDark ? palette.sun : palette.amberText,
+  fats: isDark ? palette.pink : palette.pinkText,
+  calories: m.primaryText,
+  proteinFill: m.violet,
   carbsFill: palette.sun,
   fatsFill: palette.pink,
   caloriesFill: palette.orange,
@@ -107,14 +176,12 @@ export const colors = {
   xp: palette.orange,
   level: palette.sun,
   streak: palette.orange,
-  freeze: palette.blue,
+  freeze: isDark ? '#8EC5FF' : palette.blue,
 
   // UI elements
-  border: palette.line,
-  borderStrong: palette.ink,
-  divider: '#E8DFD2',
-  inactive: palette.mute2,
-  track: '#E6DCCD',
+  border: isDark ? m.line : palette.line,
+  borderStrong: m.line,
+  inactive: isDark ? '#A89888' : palette.mute2,
   trackOnInk: '#2E261F',
 };
 
@@ -219,11 +286,12 @@ export const type = {
  * 4px drop shadow and renders the same on Android, iOS and web.
  */
 export const card: ViewStyle = {
-  backgroundColor: palette.white,
+  backgroundColor: colors.surface,
   borderRadius: 16,
   borderWidth: 2,
   borderBottomWidth: 5,
-  borderColor: palette.ink,
+  borderColor: colors.line,
+  borderBottomColor: colors.shadowEdge,
 };
 
 /** Kept for older call sites; the hard edge in `card` replaces soft shadows. */

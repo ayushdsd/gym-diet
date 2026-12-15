@@ -28,10 +28,10 @@ from app.services.xp_manager import award_xp
 logger = logging.getLogger(__name__)
 
 MACROS = ("protein", "carbs", "fats")
-# The daily goal is protein + calories: hit at least 90% of protein, and land
-# calories within 10% of target. Carbs and fats are shown but not graded,
-# since hitting all three within 10% was almost impossible in practice.
-GOALS = ("protein", "calories")
+# The daily goal is a "protein day": at least 90% of the protein target.
+# Calories are shown as information only and never graded, so nothing in the
+# app rewards eating less (launch design rule, Dec 2026).
+GOALS = ("protein",)
 PROTEIN_MIN_SHARE = 0.90
 GOAL_TOLERANCE = 0.10
 # Only the first few meals of a day earn meal XP, so logging snacks

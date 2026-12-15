@@ -4,6 +4,7 @@ import { View, ActivityIndicator, StyleSheet } from "react-native";
 import { colors } from "../constants/theme";
 import { BrandMark } from "../components/ui";
 import { useAuth } from "../store/useAuth";
+import { takeReturnTo } from "../utils/themePref";
 
 export default function Index() {
   const router = useRouter();
@@ -29,9 +30,11 @@ export default function Index() {
       // Check if user is authenticated
       if (isAuthenticated && token && gymId) {
         if (onboardingCompleted) {
-          router.replace("/(tabs)");
+          // After a theme change the app reloads; land back on You where the switch is
+          const back = takeReturnTo();
+          router.replace(back === "/(tabs)/you" ? "/(tabs)/you" : "/(tabs)");
         } else {
-          router.replace("/(onboarding)/gender");
+          router.replace("/(onboarding)/goal");
         }
       } else if (gymId) {
         router.replace("/(auth)/login");
@@ -61,6 +64,6 @@ const styles = StyleSheet.create({
   text: {
     marginTop: 16,
     fontSize: 16,
-    color: "#6b7280",
+    color: colors.textMuted,
   },
 });

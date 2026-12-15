@@ -61,11 +61,11 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
     gap: spacing.md,
   },
   large: { minHeight: 84, paddingVertical: spacing.lg, borderRadius: borderRadius.lg },
-  selected: { borderColor: colors.ink, backgroundColor: '#FFE6DA' },
+  selected: { borderColor: colors.text, backgroundColor: colors.primarySoft },
   icon: {
     width: 40,
     height: 40,

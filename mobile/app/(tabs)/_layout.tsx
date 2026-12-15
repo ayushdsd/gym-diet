@@ -1,245 +1,150 @@
 import { Tabs, useRouter } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { useAnimatedStyle, withSpring, withTiming, useSharedValue } from "react-native-reanimated";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { MealLogBottomSheet } from "../../components/MealLogBottomSheet";
+import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 import { haptics } from "../../utils/haptics";
-import { colors, fonts } from "../../constants/theme";
+import { colors, fonts, palette } from "../../constants/theme";
 import { useUI } from "../../store/useUI";
 import { useAuth } from "../../store/useAuth";
-import {
-  HomeIcon,
-  ChatIcon,
-  GymIcon,
-  ProfileIcon,
-  PlusIcon,
-} from "../../components/icons/icons";
+import { useProfile } from "../../store/useProfile";
+import { LogSheet } from "../../components/log/LogSheet";
+import { Ic, IcName } from "../../components/launch/Ic";
 
-function TabBarIcon({ focused, Component }: { focused: boolean; Component: React.ComponentType<any> }) {
-  const progress = useSharedValue(focused ? 1 : 0);
+const TABS: { name: string; label: string; icon: IcName }[] = [
+  { name: "index", label: "Today", icon: "home" },
+  { name: "progress", label: "Progress", icon: "chart" },
+  { name: "add-meal-placeholder", label: "LOG", icon: "plus" },
+  { name: "gym", label: "Gym", icon: "users" },
+  { name: "you", label: "You", icon: "user" },
+];
 
-  useEffect(() => {
-    progress.value = withTiming(focused ? 1 : 0, { duration: 180 });
-  }, [focused]);
+/** Screens reached from You (Streak, Trophy room, Coach, settings) keep "You" lit. */
+const UNDER_YOU = new Set(["streak", "trophies", "settings", "ai-coach", "ai-chat"]);
+const UNDER_TODAY = new Set(["log-meal"]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scaleX: 0.6 + progress.value * 0.4 }],
-  }));
-
+function TabBar({ state, navigation }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
+  const current = state.routes[state.index]?.name;
+  const active = UNDER_YOU.has(current) ? "you" : UNDER_TODAY.has(current) ? "index" : current;
   return (
-    <View style={styles.iconWrap}>
-      <Animated.View style={[styles.iconPill, pillStyle]} />
-      <View style={{ zIndex: 1 }}>
-        <Component size={22} color={focused ? colors.ink : colors.inactive} strokeWidth={focused ? 2.4 : 1.9} />
-      </View>
+    <View style={[s.nav, { height: 76 + insets.bottom, paddingBottom: 6 + insets.bottom }]} accessibilityRole="tablist">
+      {TABS.map((t) => {
+        if (t.name === "add-meal-placeholder") {
+          return (
+            <View key={t.name} style={s.logWrap}>
+              <Pressable
+                testID="log-meal-fab"
+                accessibilityRole="button"
+                accessibilityLabel="Log a meal"
+                onPress={() => {
+                  haptics.medium();
+                  useUI.getState().openLog();
+                }}
+                style={({ pressed }) => [s.log, pressed ? { transform: [{ translateY: 2 }], borderBottomWidth: 4 } : null]}
+              >
+                <Ic name="plus" color={palette.ink} size={30} sw={3} />
+                <Text style={s.logText}>LOG</Text>
+              </Pressable>
+            </View>
+          );
+        }
+        const on = active === t.name;
+        return (
+          <Pressable
+            key={t.name}
+            testID={`tab-${t.name}`}
+            accessibilityRole="tab"
+            accessibilityLabel={t.label}
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              haptics.selection();
+              const route = state.routes.find((r) => r.name === t.name);
+              const event = navigation.emit({ type: "tabPress", target: route?.key ?? t.name, canPreventDefault: true });
+              if (!event.defaultPrevented) navigation.navigate(t.name as never);
+            }}
+            style={s.item}
+          >
+            <View style={[s.pill, on ? { backgroundColor: palette.sun } : null]}>
+              <Ic name={t.icon} color={on ? palette.ink : colors.textMuted} size={22} sw={2.2} />
+            </View>
+            <Text style={[s.label, { color: on ? colors.text : colors.textMuted, fontFamily: on ? fonts.bold : fonts.semibold }]}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 export default function TabsLayout() {
-  const showMealSheet = useUI((s) => s.mealSheetOpen);
-  const setShowMealSheet = useUI((s) => s.setMealSheetOpen);
-  const insets = useSafeAreaInsets();
-  const fabScale = useSharedValue(1);
   const router = useRouter();
   const { isAuthenticated, token, isLoading } = useAuth();
 
-  // Auth guard: redirect to login if not authenticated
+  // Auth guard: back to login if signed out or the session expired
   useEffect(() => {
-    // Don't redirect while auth is still loading
-    if (isLoading) {
-      return;
-    }
-    
-    // Only redirect if definitely not authenticated
+    if (isLoading) return;
     if (!isAuthenticated || !token) {
       const { gymId } = useAuth.getState();
       router.replace(gymId ? "/(auth)/login" : "/(auth)/select-location");
     }
   }, [isAuthenticated, token, isLoading]);
 
-  const fabRotation = useSharedValue(0);
-
   useEffect(() => {
-    fabRotation.value = withSpring(showMealSheet ? 1 : 0, { damping: 24, stiffness: 180 });
-  }, [showMealSheet]);
+    if (token) useProfile.getState().load();
+  }, [token]);
 
-  // Animated style for FAB
-  const fabAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: fabScale.value }],
-  }));
-  const fabIconStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${fabRotation.value * 45}deg` }],
-  }));
-
-  const handleFABPress = () => {
-    fabScale.value = withSpring(0.88, { damping: 15, stiffness: 400 }, () => {
-      fabScale.value = withSpring(1, { damping: 24, stiffness: 260 });
-    });
-    haptics.medium();
-    setShowMealSheet(true);
-  };
-
-  // Show nothing while loading auth state
-  if (isLoading) {
-    return null;
-  }
-
-  // Show nothing if not authenticated (will redirect)
-  if (!isAuthenticated || !token) {
-    return null;
-  }
+  if (isLoading || !isAuthenticated || !token) return null;
 
   return (
     <>
       <Tabs
-        screenOptions={{
-          headerShown: false,
-          tabBarActiveTintColor: colors.ink,
-          tabBarInactiveTintColor: colors.inactive,
-          sceneStyle: { backgroundColor: colors.background },
-          tabBarStyle: {
-            backgroundColor: colors.surface,
-            borderTopWidth: 2,
-            borderTopColor: colors.ink,
-            height: 76 + insets.bottom,
-            paddingBottom: Math.max(insets.bottom, 8),
-            paddingTop: 6,
-            elevation: 0,
-          },
-          tabBarLabelStyle: {
-            fontFamily: fonts.bold,
-            fontSize: 11,
-            lineHeight: 18,
-            letterSpacing: 0.2,
-            marginTop: 2,
-            paddingBottom: 2,
-          },
-          tabBarItemStyle: { paddingVertical: 2 },
-        }}
+        tabBar={(props) => <TabBar {...props} />}
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
       >
-        <Tabs.Screen
-          name="index"
-          options={{
-            title: "Today",
-            tabBarIcon: ({ focused }) => (
-              <TabBarIcon focused={focused} Component={HomeIcon} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="gym"
-          options={{
-            title: "Gym",
-            tabBarIcon: ({ focused }) => (
-              <TabBarIcon focused={focused} Component={GymIcon} />
-            ),
-          }}
-        />
-        {/* Placeholder for center FAB */}
-        <Tabs.Screen
-          name="add-meal-placeholder"
-          options={{
-            title: "",
-            tabBarIcon: () => null,
-            tabBarButton: () => (
-              <Pressable
-                onPress={handleFABPress}
-                style={styles.fabContainer}
-                accessibilityRole="button"
-                accessibilityLabel="Log a meal"
-                testID="log-meal-fab"
-              >
-                <Animated.View style={[styles.fab, fabAnimatedStyle]}>
-                  <Animated.View style={fabIconStyle}>
-                    <PlusIcon size={28} color={colors.onPrimary} strokeWidth={2.75} />
-                  </Animated.View>
-                </Animated.View>
-              </Pressable>
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="ai-coach"
-          options={{
-            title: "Coach",
-            tabBarIcon: ({ focused }) => (
-              <TabBarIcon focused={focused} Component={ChatIcon} />
-            ),
-          }}
-        />
-        <Tabs.Screen
-          name="profile"
-          options={{
-            title: "Profile",
-            tabBarIcon: ({ focused }) => (
-              <TabBarIcon focused={focused} Component={ProfileIcon} />
-            ),
-          }}
-        />
-        {/* Hidden screens that don't appear in tabs */}
-        <Tabs.Screen
-          name="log-meal"
-          options={{
-            href: null,
-          }}
-        />
-        <Tabs.Screen
-          name="ai-chat"
-          options={{
-            href: null,
-          }}
-        />
-        <Tabs.Screen
-          name="gamification-profile"
-          options={{
-            href: null,
-          }}
-        />
-        <Tabs.Screen
-          name="monthly-progress"
-          options={{
-            href: null,
-          }}
-        />
+        <Tabs.Screen name="index" options={{ title: "Today" }} />
+        <Tabs.Screen name="progress" options={{ title: "Progress" }} />
+        <Tabs.Screen name="add-meal-placeholder" options={{ title: "Log" }} />
+        <Tabs.Screen name="gym" options={{ title: "Gym" }} />
+        <Tabs.Screen name="you" options={{ title: "You" }} />
+        {/* Not in the bar */}
+        <Tabs.Screen name="streak" options={{ href: null }} />
+        <Tabs.Screen name="trophies" options={{ href: null }} />
+        <Tabs.Screen name="settings" options={{ href: null }} />
+        <Tabs.Screen name="log-meal" options={{ href: null }} />
+        <Tabs.Screen name="ai-coach" options={{ href: null }} />
+        <Tabs.Screen name="ai-chat" options={{ href: null }} />
       </Tabs>
-
-      {/* Meal Log Bottom Sheet */}
-      <MealLogBottomSheet
-        visible={showMealSheet}
-        onClose={() => setShowMealSheet(false)}
-      />
+      <LogSheet />
     </>
   );
 }
 
-const styles = StyleSheet.create({
-  iconWrap: { width: 56, height: 30, alignItems: "center", justifyContent: "center" },
-  iconPill: {
-    position: "absolute",
-    width: 56,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: colors.sun,
-    zIndex: 0,
-  },
-  fabContainer: {
-    flex: 1,
+const s = StyleSheet.create({
+  nav: {
+    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "flex-start",
+    paddingHorizontal: 6,
+    backgroundColor: colors.nav,
+    borderTopWidth: 2,
+    borderTopColor: colors.line,
   },
-  fab: {
-    marginTop: -22,
-    width: 60,
-    height: 60,
-    borderRadius: 18,
-    backgroundColor: colors.primary,
+  item: { flex: 1, height: 64, alignItems: "center", justifyContent: "center", gap: 4 },
+  pill: { width: 56, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 13, lineHeight: 16 },
+  logWrap: { flex: 1, alignItems: "center" },
+  log: {
+    width: 68,
+    height: 68,
+    marginTop: -30,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: palette.ink,
+    borderBottomColor: colors.shadowEdge,
+    backgroundColor: palette.orange,
     alignItems: "center",
     justifyContent: "center",
-    borderWidth: 2,
-    borderBottomWidth: 5,
-    borderColor: colors.ink,
+    gap: 0,
   },
+  logText: { fontFamily: fonts.display, fontSize: 12, lineHeight: 15, letterSpacing: 1, color: palette.ink },
 });

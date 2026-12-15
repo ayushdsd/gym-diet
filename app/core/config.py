@@ -75,6 +75,14 @@ class Settings:
 
     OPENAI_API_KEY: str | None = os.getenv("OPENAI_API_KEY")
     OPENAI_MODEL: str = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    # Photo logging needs a vision model; voice logging a transcription model
+    OPENAI_VISION_MODEL: str = os.getenv("OPENAI_VISION_MODEL", os.getenv("OPENAI_MODEL", "gpt-4o-mini"))
+    OPENAI_TRANSCRIBE_MODEL: str = os.getenv("OPENAI_TRANSCRIBE_MODEL", "gpt-4o-mini-transcribe")
+
+    # Pro plan. Off until payments are wired up: AI logging stays unlimited and
+    # the app only shows the plan screen as "coming soon".
+    PAYWALL_ENABLED: bool = os.getenv("PAYWALL_ENABLED", "false").lower() in ("1", "true", "yes")
+    FREE_AI_LOGS_PER_WEEK: int = int(os.getenv("FREE_AI_LOGS_PER_WEEK", "3"))
 
     DEFAULT_TARGET_CALORIES: int = int(os.getenv("DEFAULT_TARGET_CALORIES", "2000"))
     DEFAULT_TARGET_PROTEIN: int = int(os.getenv("DEFAULT_TARGET_PROTEIN", "150"))

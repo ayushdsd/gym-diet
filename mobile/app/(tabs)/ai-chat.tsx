@@ -384,7 +384,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderWidth: 2,
     borderBottomWidth: 4,
-    borderColor: colors.ink,
+    borderColor: colors.line,
   },
   suggestionLabel: { ...type.callout, color: colors.textPrimary },
   suggestionText: { ...type.footnote, color: colors.textTertiary },

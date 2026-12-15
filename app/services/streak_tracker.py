@@ -330,6 +330,15 @@ def reconcile_streak(db: Session, user: User) -> int:
         return user.current_streak
 
     missed_days = [last_date + timedelta(days=i) for i in range(1, (yesterday - last_date).days + 1)]
+    # Festival mode: days inside the pause are covered without spending freezes
+    paused_days = [d for d in missed_days if in_festival_pause(user, d)]
+    if paused_days:
+        for day in paused_days:
+            pause_day(db, user, day)
+        missed_days = [d for d in missed_days if d not in paused_days]
+    if not missed_days:
+        db.flush()
+        return user.current_streak
     if (user.streak_freeze_count or 0) >= len(missed_days):
         for day in missed_days:
             consume_streak_freeze(db, user, day)
@@ -392,9 +401,10 @@ def mark_past_day_active(db: Session, user: User, day: date) -> StreakUpdateResu
         return StreakUpdateResult(user.current_streak, user.highest_streak, streak_incremented=False)
     old = user.current_streak or 0
     if entry:
-        if entry.freeze_used:
-            entry.freeze_used = False
+        if entry.freeze_used and not entry.paused:
             user.streak_freeze_count = (user.streak_freeze_count or 0) + 1
+        entry.freeze_used = False
+        entry.paused = False
         entry.is_active = True
     else:
         db.add(StreakHistory(user_id=user.id, date=day, is_active=True, freeze_used=False))
@@ -421,3 +431,73 @@ def grant_weekly_freeze(db: Session, user: User, today: date | None = None) -> b
     user.streak_freeze_count = (user.streak_freeze_count or 0) + 1
     db.flush()
     return True
+
+
+# ---------------------------------------------------------------------------
+# Festival mode: pause the streak for weddings, festivals and travel
+# ---------------------------------------------------------------------------
+
+FESTIVAL_MAX_DAYS = 7
+
+
+def in_festival_pause(user: User, day: date) -> bool:
+    until = user.festival_until
+    return bool(until and until - timedelta(days=FESTIVAL_MAX_DAYS - 1) <= day <= until)
+
+
+def pause_day(db: Session, user: User, day: date) -> None:
+    entry = db.query(StreakHistory).filter(StreakHistory.user_id == user.id, StreakHistory.date == day).first()
+    if entry:
+        if not entry.is_active and not entry.freeze_used:
+            entry.freeze_used = True
+            entry.paused = True
+    else:
+        db.add(StreakHistory(user_id=user.id, date=day, is_active=False, freeze_used=True, paused=True))
+    db.flush()
+
+
+MILESTONES = (3, 7, 30, 100)
+
+
+def streak_summary(db: Session, user: User) -> dict:
+    """Everything the Streak screen shows. Call reconcile_streak first."""
+    today = get_user_date(datetime.utcnow(), get_user_timezone(user))
+    yesterday = today - timedelta(days=1)
+    rows = (
+        db.query(StreakHistory)
+        .filter(StreakHistory.user_id == user.id, StreakHistory.date <= today, StreakHistory.date >= today - timedelta(days=400))
+        .all()
+    )
+    by_date = {r.date: r for r in rows}
+
+    # Walk back over the current streak, oldest day first, to build its weekly bands
+    days = []
+    day = today if _is_covered(by_date.get(today)) else yesterday
+    while _is_covered(by_date.get(day)) and len(days) < 400:
+        r = by_date[day]
+        days.append("paused" if r.paused else ("active" if r.is_active else "freeze"))
+        day -= timedelta(days=1)
+    days.reverse()
+    if not user.current_streak:
+        days = []
+    weeks = [days[i:i + 7] for i in range(0, len(days), 7)]
+    bands = [{"week": i + 1, "days": w} for i, w in enumerate(weeks)][-3:]
+
+    best = max(user.highest_streak or 0, user.current_streak or 0)
+    y = by_date.get(yesterday)
+    can_repair = not _is_covered(y) or bool(y and y.freeze_used and not y.paused)
+    next_monday = today + timedelta(days=(7 - today.weekday()) or 7)
+    return {
+        "current_streak": user.current_streak or 0,
+        "best_streak": best,
+        "logged_today": bool(by_date.get(today) and by_date[today].is_active),
+        "freezes": user.streak_freeze_count or 0,
+        "freeze_cap": FREE_FREEZE_CAP,
+        "next_freeze": next_monday.isoformat(),
+        "festival_until": user.festival_until.isoformat() if user.festival_until and user.festival_until >= today else None,
+        "festival_max_days": FESTIVAL_MAX_DAYS,
+        "bands": bands,
+        "milestones": [{"days": m, "reached": best >= m} for m in MILESTONES],
+        "next_milestone": next((m for m in MILESTONES if best < m), None),
+        "repair": {"available": can_repair, "date": yesterday.isoformat()},
+    }

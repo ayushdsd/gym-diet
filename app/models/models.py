@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import JSON, Integer, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
+from sqlalchemy import JSON, Float, Integer, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -10,6 +10,9 @@ class Gym(Base):
     name: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
     location: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    # Optional trainer tip shown on the gym board (set by an admin)
+    coach_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    coach_tip: Mapped[str | None] = mapped_column(Text, nullable=True)
     users: Mapped[list["User"]] = relationship(back_populates="gym", cascade="all, delete-orphan")
 
 
@@ -37,6 +40,19 @@ class User(Base):
     target_fats: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # ISO week ("2026-W51") of the last free weekly streak freeze
     free_freeze_week: Mapped[str | None] = mapped_column(String(10), nullable=True)
+
+    # Launch design (Dec 2026)
+    display_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    # veg | egg | nonveg | jain
+    food_style: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    # {"breakfast": {"time": "08:30", "on": true}, "lunch": {...}, "snack": {...}, "dinner": {...}}
+    meal_times: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Weight tracking is opt-in and private
+    track_weight: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Festival mode: the streak is paused (not broken) up to and including this day
+    festival_until: Mapped[date | None] = mapped_column(Date, nullable=True)
+    # Hide me from my gym's weekly board ("I train at home")
+    board_opt_out: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     gym: Mapped[Gym] = relationship(back_populates="users")
@@ -148,6 +164,8 @@ class StreakHistory(Base):
     date: Mapped[date] = mapped_column(Date, nullable=False, index=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     freeze_used: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Covered by festival mode (the streak was paused this day). Implies freeze_used.
+    paused: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     
     __table_args__ = (
@@ -155,3 +173,44 @@ class StreakHistory(Base):
     )
     
     user: Mapped[User] = relationship(back_populates="streak_history")
+
+
+class DailyCheckin(Base):
+    """Water glasses, energy and a short training note for one local day."""
+    __tablename__ = "daily_checkin"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    water_glasses: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    energy: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5
+    note: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (UniqueConstraint("user_id", "date", name="uq_checkin_user_date"),)
+
+
+class WeightLog(Base):
+    """Private body weight entries (only when the user turns weight tracking on)."""
+    __tablename__ = "weight_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    date: Mapped[date] = mapped_column(Date, nullable=False)
+    kg: Mapped[float] = mapped_column(Float, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (UniqueConstraint("user_id", "date", name="uq_weight_user_date"),)
+
+
+class FistBump(Base):
+    """A fist bump from one gym member to another, once per member per board week."""
+    __tablename__ = "fist_bump"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    from_user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    to_user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    week: Mapped[str] = mapped_column(String(10), nullable=False, index=True)  # ISO week, e.g. 2026-W51
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (UniqueConstraint("from_user_id", "to_user_id", "week", name="uq_fist_bump"),)
