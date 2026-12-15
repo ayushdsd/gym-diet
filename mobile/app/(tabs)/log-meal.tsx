@@ -124,7 +124,7 @@ function QuickMeal({
           {subtitle}
         </Text>
       </View>
-      <PlusIcon size={18} color={colors.primary} strokeWidth={2.5} />
+      <PlusIcon size={18} color={colors.primaryText} strokeWidth={2.5} />
     </Pressable>
   );
 }
@@ -274,7 +274,7 @@ function LogMeal() {
       const res = kind === "recent" ? await apiService.repeatMeal(id, body) : await apiService.logFavorite(id, body);
       const msg = await applyMealSaved(res);
       haptics.success();
-      showDone(`${label} logged`, msg);
+      showDone(`${label} logged`, msg, { xp: res.gamification?.xp_awarded });
     } catch (error) {
       showError(error);
     } finally {
@@ -299,10 +299,11 @@ function LogMeal() {
     });
   };
 
-  const showDone = (title: string, message: string) => {
+  const showDone = (title: string, message: string, celebrate?: { xp?: number }) => {
     successModal.showModal({
       title,
       message,
+      celebrate,
       confirmText: "Done",
       cancelText: "",
       type: "default",
@@ -391,7 +392,7 @@ function LogMeal() {
       }
       const msg = await applyMealSaved(res);
       haptics.success();
-      showDone("Meal logged", msg);
+      showDone("Meal logged", msg, { xp: res.gamification?.xp_awarded });
     } catch (error) {
       console.error("Meal logging error:", error);
       showError(error);
@@ -495,7 +496,7 @@ function LogMeal() {
                       <QuickMeal
                         title={yesterdaySame.description || MEAL_TYPE_LABELS[mealType]}
                         subtitle={`Yesterday's ${MEAL_TYPE_LABELS[mealType].toLowerCase()} · ${mealSubtitle(yesterdaySame)}`}
-                        icon={<ClockIcon size={18} color={colors.primary} />}
+                        icon={<ClockIcon size={18} color={colors.primaryText} />}
                         onPress={() => quickLog("recent", yesterdaySame.id, MEAL_TYPE_LABELS[mealType])}
                         testID="quick-yesterday"
                       />
@@ -573,7 +574,7 @@ function LogMeal() {
             hitSlop={8}
             testID="toggle-manual"
           >
-            {manual ? <SearchIcon size={16} color={colors.primary} /> : <EditIcon size={16} color={colors.primary} />}
+            {manual ? <SearchIcon size={16} color={colors.primaryText} /> : <EditIcon size={16} color={colors.primaryText} />}
             <Text style={styles.switchText}>{manual ? "Search foods instead" : "Know the numbers? Enter macros"}</Text>
           </Pressable>
 
@@ -582,16 +583,16 @@ function LogMeal() {
               <View>
                 <Text style={styles.totalLabel}>Total</Text>
                 <Text style={styles.totalMacros}>
-                  <Text style={{ color: colors.protein }}>P {totals.protein}</Text>
+                  <Text style={{ color: "#A89BFF" }}>P {totals.protein}</Text>
                   {"  "}
-                  <Text style={{ color: colors.carbs }}>C {totals.carbs}</Text>
+                  <Text style={{ color: colors.sun }}>C {totals.carbs}</Text>
                   {"  "}
-                  <Text style={{ color: colors.fats }}>F {totals.fats}</Text>
+                  <Text style={{ color: colors.pink }}>F {totals.fats}</Text>
                 </Text>
               </View>
               <Text style={styles.totalValue}>
                 {totals.calories.toLocaleString("en-IN")}
-                <Text style={styles.totalUnit}> kcal</Text>
+                <Text style={styles.totalUnit}> KCAL</Text>
               </Text>
             </Animated.View>
           ) : null}
@@ -635,6 +636,7 @@ function LogMeal() {
         confirmText={successModal.config.confirmText}
         cancelText={successModal.config.cancelText}
         type={successModal.config.type}
+        celebrate={successModal.config.celebrate}
         onConfirm={successModal.handleConfirm}
         onCancel={successModal.handleConfirm}
       />
@@ -660,15 +662,16 @@ const styles = StyleSheet.create({
   results: {
     marginTop: spacing.sm,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
     backgroundColor: colors.surface,
     overflow: "hidden",
   },
   resultRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingHorizontal: spacing.lg, minHeight: 60, borderBottomWidth: 1, borderBottomColor: colors.divider },
   resultName: { ...type.headline, color: colors.textPrimary },
   resultMeta: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
-  addBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
+  addBtn: { width: 36, height: 36, borderRadius: 10, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" },
   emptyResults: { ...type.subhead, color: colors.textSecondary, padding: spacing.lg },
   basket: {
     marginTop: spacing.lg,
@@ -676,10 +679,11 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
   },
-  sectionLabel: { ...type.overline, color: colors.textTertiary, textTransform: "uppercase", marginTop: spacing.xs },
+  sectionLabel: { ...type.overline, color: colors.textPrimary, textTransform: "uppercase", marginTop: spacing.xs },
   quick: {
     flexDirection: "row",
     alignItems: "center",
@@ -688,15 +692,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
   },
-  quickIcon: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surfaceRaised, alignItems: "center", justifyContent: "center" },
+  quickIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.surfaceHigh, alignItems: "center", justifyContent: "center" },
   quickTitle: { ...type.headline, color: colors.textPrimary },
   quickSub: { ...type.footnote, color: colors.textTertiary, marginTop: 2 },
   hint: { ...type.caption, color: colors.textTertiary, marginTop: spacing.xs },
   switchLink: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", marginTop: spacing.lg, minHeight: 32 },
-  switchText: { ...type.subhead, fontFamily: fonts.semibold, color: colors.primary },
+  switchText: { ...type.subhead, fontFamily: fonts.semibold, color: colors.primaryText },
   favRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm, marginTop: spacing.md, minHeight: 40 },
   favText: { ...type.subhead, color: colors.textSecondary },
   macroGrid: { flexDirection: "row", gap: spacing.sm + 2, marginTop: spacing.xl },
@@ -704,8 +709,9 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1.5,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
     padding: spacing.md,
     paddingBottom: spacing.md,
   },
@@ -734,12 +740,10 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
+    backgroundColor: colors.hero,
   },
-  totalLabel: { ...type.overline, color: colors.primary, textTransform: "uppercase" },
-  totalMacros: { ...type.footnote, color: colors.textSecondary, marginTop: 4 },
-  totalValue: { ...type.display, color: colors.textPrimary },
-  totalUnit: { ...type.callout, color: colors.textSecondary },
+  totalLabel: { ...type.overline, color: colors.sun, textTransform: "uppercase" },
+  totalMacros: { ...type.footnote, fontFamily: fonts.bold, color: colors.onHeroMuted, marginTop: 4 },
+  totalValue: { fontFamily: fonts.display, fontSize: 44, lineHeight: 54, color: colors.onHero, fontVariant: ["tabular-nums"] },
+  totalUnit: { fontFamily: fonts.display, fontSize: 18, color: colors.onHeroMuted },
 });

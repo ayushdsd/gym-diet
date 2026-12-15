@@ -27,7 +27,7 @@ export function IconButton({
   testID,
 }: IconButtonProps) {
   const bg =
-    variant === 'primary' ? colors.primary : variant === 'surface' ? colors.surfaceRaised : 'transparent';
+    variant === 'primary' ? colors.primary : variant === 'surface' ? colors.surface : 'transparent';
   const pad = Math.max(0, (48 - size) / 2);
   return (
     <ScaleTouchable
@@ -46,9 +46,9 @@ export function IconButton({
         {
           width: size,
           height: size,
-          borderRadius: borderRadius.full,
+          borderRadius: borderRadius.md,
           backgroundColor: bg,
-          borderWidth: variant === 'surface' ? 1 : 0,
+          borderWidth: variant === 'plain' ? 0 : 2,
         },
         style,
       ]}
@@ -59,5 +59,5 @@ export function IconButton({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderColor: colors.border },
+  base: { alignItems: 'center', justifyContent: 'center', borderColor: colors.line },
 });

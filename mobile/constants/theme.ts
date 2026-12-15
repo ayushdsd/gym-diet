@@ -1,98 +1,195 @@
 /**
- * "Chalk & Saffron" design system (v1.2.0)
+ * "Golden Hour Pro" design system (v1.3.0)
  *
- * A dark, warm gym-floor world: an ink-black ground like rubber flooring, chalk-white type,
- * and saffron as the single energy colour. Numbers speak in a condensed athletic face
- * (Barlow Condensed, like a scoreboard); everything else reads in Barlow.
+ * Warm paper ground, ink-black type and outlines, and a sunset (violet, pink, orange, sun)
+ * that works like a brand stripe. Numbers and headlines are set in Anton, a heavy condensed
+ * face that reads like a scoreboard; everything else is Archivo.
  *
  * Rules:
- * - Saffron (colors.primary) is for the one primary action on a screen, progress and XP.
- * - Macro colours only ever mean their macro.
+ * - Orange (colors.primary) is a FILL: the one primary action on a screen, progress, XP.
+ *   Orange text uses colors.primaryText, which keeps 4.5:1 on paper.
+ * - One card style: white, 2px ink line, 16 radius, a hard 4px ink "shadow" (see `card`). No tilts.
+ * - The big hero card is ink (colors.ink) with chalk text (colors.onInk).
+ * - Macro colours only ever mean their macro; *Fill versions are for bars and dots.
  * - Never use fontWeight with these fonts: pick the family from `fonts` (Android needs it).
  */
-import { Platform, TextStyle } from 'react-native';
+import { Platform, TextStyle, ViewStyle } from 'react-native';
+import { getThemePref, resolveDark, ThemePref } from '../utils/themePref';
 
 export const palette = {
-  ink: '#0E0D0C',
-  ink2: '#161513',
-  ink3: '#1F1D1A',
-  ink4: '#292622',
-  line: '#34302B',
-  lineStrong: '#4A453E',
-  chalk: '#F6F2EA',
-  chalk2: '#BDB6AA',
-  chalk3: '#958E83',
-  saffron: '#FF9F1C',
-  saffronDeep: '#E5860A',
-  saffronInk: '#1C1204',
-  mint: '#7BE495',
-  sky: '#74B9FF',
-  coral: '#FF8066',
-  flame: '#FF6B3D',
-  gold: '#FFD166',
-  red: '#FF6B6B',
-  green: '#5FD991',
-  amber: '#FFC14D',
+  paper: '#F4EEE5',
+  paper2: '#FBF7F1',
+  paper3: '#EFE7DB',
+  white: '#FFFFFF',
+  ink: '#0D0B09',
+  ink2: '#19140F',
+  ink3: '#241D17',
+  inkLine: '#352B22',
+  mute: '#584C42',
+  mute2: '#6E6155',
+  line: '#DDD2C3',
+  chalk: '#FFF6EC',
+  chalk2: '#B6A796',
+  orange: '#FF5A1F',
+  orangeDeep: '#E84A12',
+  orangeText: '#B8400E',
+  violet: '#5B3DF5',
+  violetOnInk: '#8E78FF',
+  sun: '#FFB81C',
+  pink: '#FF6FA8',
+  amberText: '#8F5A00',
+  pinkText: '#9F2A5C',
+  green: '#126B37',
+  greenFill: '#2FBF71',
+  red: '#B91C1C',
+  blue: '#1D5FC4',
+  ice: '#BFE3FF',
 };
 
+/** The sunset stripe, top to bottom */
+export const sunset = [palette.violet, palette.pink, palette.orange, palette.sun] as const;
+
+/**
+ * Light (R1 "Golden Hour Pro") and dark (R2 "Night Session"). The user picks Light, Dark or
+ * Auto (follow the phone) in You > Appearance; it's read once when the app starts, and a
+ * change reloads the app (utils/themePref.ts).
+ */
+export const themePref: ThemePref = getThemePref();
+export const isDark = resolveDark(themePref);
+
+const light = {
+  background: palette.paper,
+  surface: palette.white,
+  surface2: '#EDE5DA',
+  surface3: '#E6DCCF',
+  line: palette.ink,
+  shadowEdge: palette.ink,
+  hero: palette.ink,
+  onHero: palette.chalk,
+  onHeroMuted: '#C9BAA9',
+  heroTrack: '#2C2520',
+  heroInset: '#1C1814',
+  text: palette.ink,
+  textMuted: palette.mute,
+  neutral: '#6E6258',
+  primaryText: palette.orangeText,
+  violet: palette.violet,
+  violetText: '#4B2FE0',
+  onViolet: palette.white,
+  violetSoft: '#E4DEFF',
+  track: '#E6DCCF',
+  sheet: palette.paper,
+  field: palette.white,
+  divider: '#E6DCCF',
+  nav: palette.white,
+  scrim: 'rgba(13,11,9,0.55)',
+};
+
+const dark: typeof light = {
+  background: '#0D0A08',
+  surface: '#231C16',
+  surface2: '#2E251E',
+  surface3: '#3A2F26',
+  line: '#3A2F26',
+  shadowEdge: '#000000',
+  hero: '#19140F',
+  onHero: palette.chalk,
+  onHeroMuted: '#C2B2A2',
+  heroTrack: '#3A2F26',
+  heroInset: '#231C16',
+  text: palette.chalk,
+  textMuted: '#C2B2A2',
+  neutral: '#A89888',
+  primaryText: '#FF8A57',
+  violet: '#8C77FF',
+  violetText: '#A898FF',
+  onViolet: palette.ink,
+  violetSoft: '#2E2650',
+  track: '#3A2F26',
+  sheet: '#19140F',
+  field: '#231C16',
+  divider: '#3A2F26',
+  nav: '#19140F',
+  scrim: 'rgba(0,0,0,0.6)',
+};
+
+const m = isDark ? dark : light;
+
 export const colors = {
+  ...m,
   // Surfaces
-  background: palette.ink,
-  surface: palette.ink2,
-  surfaceRaised: palette.ink3,
-  surfaceHigh: palette.ink4,
-  cardBackground: palette.ink2,
-  cardTint: palette.ink3,
-  scrim: 'rgba(6,5,4,0.78)',
+  background: m.background,
+  surface: m.surface,
+  surfaceRaised: isDark ? m.surface2 : palette.paper2,
+  surfaceHigh: isDark ? m.surface3 : palette.paper3,
+  cardBackground: m.surface,
+  cardTint: isDark ? m.surface2 : palette.paper2,
+
+  // Fixed ink: outlines and text on orange / sun fills (the same in both themes)
+  ink: palette.ink,
+  inkRaised: palette.ink2,
+  inkHigh: palette.ink3,
+  inkLine: palette.inkLine,
+  onInk: palette.chalk,
+  onInkMuted: palette.chalk2,
 
   // Brand
-  primary: palette.saffron,
-  primaryPressed: palette.saffronDeep,
-  onPrimary: palette.saffronInk,
-  primarySoft: 'rgba(255,159,28,0.14)',
-  primaryLine: 'rgba(255,159,28,0.38)',
-  primaryGradientStart: '#FFB347',
-  primaryGradientEnd: palette.saffron,
+  primary: palette.orange,
+  primaryPressed: palette.orangeDeep,
+  primaryText: m.primaryText,
+  onPrimary: palette.ink,
+  primarySoft: 'rgba(255,90,31,0.12)',
+  primaryLine: palette.orange,
+  primaryGradientStart: palette.sun,
+  primaryGradientEnd: palette.orange,
+  accent: m.violet,
+  sun: palette.sun,
+  pink: palette.pink,
+  ice: palette.ice,
 
-  // Status
-  success: palette.green,
-  successSoft: 'rgba(95,217,145,0.14)',
-  warning: palette.amber,
-  warningSoft: 'rgba(255,193,77,0.14)',
-  error: palette.red,
-  errorSoft: 'rgba(255,107,107,0.14)',
+  // Status (text-safe on paper and white)
+  success: isDark ? '#6FD99B' : palette.green,
+  successFill: palette.greenFill,
+  successSoft: 'rgba(47,191,113,0.16)',
+  warning: isDark ? palette.sun : palette.amberText,
+  warningSoft: 'rgba(255,184,28,0.22)',
+  error: isDark ? '#FF8A80' : palette.red,
+  errorSoft: isDark ? 'rgba(255,138,128,0.14)' : 'rgba(185,28,28,0.10)',
 
   // Text
-  textPrimary: palette.chalk,
-  textSecondary: palette.chalk2,
-  textTertiary: palette.chalk3,
-  textInverse: palette.saffronInk,
+  textPrimary: m.text,
+  textSecondary: m.textMuted,
+  textTertiary: isDark ? '#A89888' : palette.mute2,
+  textInverse: isDark ? palette.ink : palette.chalk,
 
-  // Macros
-  protein: palette.mint,
-  carbs: palette.sky,
-  fats: palette.coral,
-  calories: palette.saffron,
+  // Macros: text-safe tones, plus bright fills for bars and dots
+  protein: m.violetText,
+  carbs: isDark ? palette.sun : palette.amberText,
+  fats: isDark ? palette.pink : palette.pinkText,
+  calories: m.primaryText,
+  proteinFill: m.violet,
+  carbsFill: palette.sun,
+  fatsFill: palette.pink,
+  caloriesFill: palette.orange,
 
   // Gamification
-  xp: palette.saffron,
-  level: palette.gold,
-  streak: palette.flame,
-  freeze: palette.sky,
+  xp: palette.orange,
+  level: palette.sun,
+  streak: palette.orange,
+  freeze: isDark ? '#8EC5FF' : palette.blue,
 
   // UI elements
-  border: palette.line,
-  borderStrong: palette.lineStrong,
-  divider: '#24211E',
-  inactive: palette.chalk3,
-  track: '#2A2724',
+  border: isDark ? m.line : palette.line,
+  borderStrong: m.line,
+  inactive: isDark ? '#A89888' : palette.mute2,
+  trackOnInk: '#2E261F',
 };
 
 export const macroColors = {
-  protein: colors.protein,
-  carbs: colors.carbs,
-  fats: colors.fats,
-  calories: colors.calories,
+  protein: colors.proteinFill,
+  carbs: colors.carbsFill,
+  fats: colors.fatsFill,
+  calories: colors.caloriesFill,
 } as const;
 
 export const spacing = {
@@ -112,9 +209,9 @@ export const gutter = 20;
 export const borderRadius = {
   xs: 6,
   sm: 10,
-  md: 14,
-  lg: 20,
-  xl: 28,
+  md: 12,
+  lg: 16,
+  xl: 24,
   full: 9999,
 };
 
@@ -126,13 +223,16 @@ export const iconSize = {
 };
 
 export const fonts = {
-  regular: 'Barlow_400Regular',
-  medium: 'Barlow_500Medium',
-  semibold: 'Barlow_600SemiBold',
-  bold: 'Barlow_700Bold',
-  display: 'BarlowCondensed_700Bold',
-  displaySemi: 'BarlowCondensed_600SemiBold',
-  displayMedium: 'BarlowCondensed_500Medium',
+  regular: 'Archivo_400Regular',
+  medium: 'Archivo_500Medium',
+  semibold: 'Archivo_600SemiBold',
+  bold: 'Archivo_700Bold',
+  heavy: 'Archivo_800ExtraBold',
+  /** Anton: headlines and numbers. Use in UPPERCASE for words. */
+  display: 'Anton_400Regular',
+  /** Small bold labels (overlines, chips) */
+  displaySemi: 'Archivo_800ExtraBold',
+  displayMedium: 'Archivo_700Bold',
 };
 
 export const fontSize = {
@@ -161,36 +261,46 @@ const t = (fontFamily: string, size: number, lineHeight: number, letterSpacing =
   letterSpacing,
 });
 
-/** Type scale. Display styles are condensed; numbers use tabular figures. */
+/** Type scale. Anton needs generous line heights on Android or its tops clip. */
 export const type = {
-  hero: { ...t(fonts.display, 56, 58, -0.5), fontVariant: ['tabular-nums'] } as TextStyle,
-  display: { ...t(fonts.display, 40, 44, -0.3), fontVariant: ['tabular-nums'] } as TextStyle,
-  title1: t(fonts.display, 32, 36, -0.2),
-  title2: t(fonts.display, 26, 30, 0),
-  title3: t(fonts.displaySemi, 21, 26, 0.1),
-  headline: t(fonts.semibold, 17, 22),
+  hero: { ...t(fonts.display, 64, 74, 0), fontVariant: ['tabular-nums'] } as TextStyle,
+  display: { ...t(fonts.display, 42, 50, 0), fontVariant: ['tabular-nums'] } as TextStyle,
+  title1: { ...t(fonts.display, 34, 42, 0.2), textTransform: 'uppercase' } as TextStyle,
+  title2: { ...t(fonts.display, 26, 33, 0.2), textTransform: 'uppercase' } as TextStyle,
+  title3: t(fonts.heavy, 19, 25, 0),
+  headline: t(fonts.bold, 17, 22),
   body: t(fonts.regular, 16, 23),
   bodyMedium: t(fonts.medium, 16, 23),
   callout: t(fonts.medium, 15, 21),
   subhead: t(fonts.regular, 14, 20),
-  footnote: t(fonts.medium, 13, 18),
-  caption: t(fonts.medium, 12, 16, 0.2),
-  overline: t(fonts.displaySemi, 13, 16, 1.4),
-  stat: { ...t(fonts.display, 24, 28, 0), fontVariant: ['tabular-nums'] } as TextStyle,
-  statSmall: { ...t(fonts.displaySemi, 18, 22, 0), fontVariant: ['tabular-nums'] } as TextStyle,
-  button: t(fonts.bold, 16, 20, 0.2),
+  footnote: t(fonts.semibold, 13, 18),
+  caption: t(fonts.medium, 12, 16, 0.1),
+  overline: t(fonts.heavy, 12, 16, 1.6),
+  stat: { ...t(fonts.display, 26, 32, 0.2), fontVariant: ['tabular-nums'] } as TextStyle,
+  statSmall: { ...t(fonts.display, 19, 24, 0.2), fontVariant: ['tabular-nums'] } as TextStyle,
+  button: { ...t(fonts.display, 18, 24, 0.8), textTransform: 'uppercase' } as TextStyle,
 };
 
+/**
+ * The one card edge: 2px ink line with a thicker bottom edge, which reads as a hard
+ * 4px drop shadow and renders the same on Android, iOS and web.
+ */
+export const card: ViewStyle = {
+  backgroundColor: colors.surface,
+  borderRadius: 16,
+  borderWidth: 2,
+  borderBottomWidth: 5,
+  borderColor: colors.line,
+  borderBottomColor: colors.shadowEdge,
+};
+
+/** Kept for older call sites; the hard edge in `card` replaces soft shadows. */
 export const shadow = {
-  card: Platform.select({
-    ios: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16 },
-    android: { elevation: 4 },
-    default: { shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 16 },
-  }) as object,
+  card: {} as object,
   glow: Platform.select({
-    ios: { shadowColor: palette.saffron, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 18 },
-    android: { elevation: 8 },
-    default: { shadowColor: palette.saffron, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.35, shadowRadius: 18 },
+    ios: { shadowColor: palette.orange, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 12 },
+    android: { elevation: 6 },
+    default: { shadowColor: palette.orange, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.3, shadowRadius: 12 },
   }) as object,
 };
 
@@ -198,7 +308,7 @@ export const motion = {
   fast: 140,
   base: 220,
   slow: 360,
-  spring: { damping: 18, stiffness: 240, mass: 0.8 },
+  spring: { damping: 26, stiffness: 380, mass: 0.8 },
   springSoft: { damping: 20, stiffness: 160, mass: 1 },
 };
 

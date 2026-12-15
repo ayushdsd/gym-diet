@@ -54,24 +54,24 @@ export default function AICoach() {
       id: 1,
       title: "Log a meal",
       description: "Describe it and the coach fills in the macros",
-      icon: <UtensilsIcon size={20} color={colors.primary} />,
+      icon: <UtensilsIcon size={20} color={colors.primaryText} />,
       action: openChat,
     },
     {
       id: 2,
       title: "Monthly progress",
       description: "See which days you hit your targets",
-      icon: <ChartIcon size={20} color={colors.primary} />,
+      icon: <ChartIcon size={20} color={colors.primaryText} />,
       action: () => {
         haptics.light();
-        router.push("/(tabs)/monthly-progress");
+        router.push("/(tabs)/progress");
       },
     },
     {
       id: 3,
       title: "Suggest a dinner",
       description: "Meal ideas that fit what's left today",
-      icon: <LightbulbIcon size={20} color={colors.primary} />,
+      icon: <LightbulbIcon size={20} color={colors.primaryText} />,
       action: openChat,
     },
   ];
@@ -80,7 +80,7 @@ export default function AICoach() {
     { label: "Level", value: String(currentLevel), icon: <ZapIcon size={16} color={colors.level} filled /> },
     { label: "Streak", value: `${currentStreak}d`, icon: <FlameIcon size={16} color={colors.streak} /> },
     { label: "Protein", value: `${macroTotals.protein}g`, icon: <View style={[styles.dot, { backgroundColor: colors.protein }]} /> },
-    { label: "Total XP", value: totalXp.toLocaleString("en-IN"), icon: <SparklesIcon size={16} color={colors.primary} filled /> },
+    { label: "Total XP", value: totalXp.toLocaleString("en-IN"), icon: <SparklesIcon size={16} color={colors.primaryText} filled /> },
   ];
 
   return (
@@ -215,8 +215,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     borderRadius: 999,
     backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
   },
   promptText: { ...type.footnote, color: colors.textPrimary },
   section: { marginTop: spacing.xl },
@@ -226,8 +227,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     backgroundColor: colors.surface,
     borderRadius: borderRadius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
     padding: spacing.lg,
   },
   statLabelRow: { flexDirection: "row", alignItems: "center", gap: 6 },
@@ -246,8 +248,9 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
   },
   tipText: { ...type.subhead, color: colors.textSecondary, flex: 1 },
 });

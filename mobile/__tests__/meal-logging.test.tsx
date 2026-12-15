@@ -107,26 +107,33 @@ describe('meal helpers', () => {
 // --- Reminders -----------------------------------------------------------------
 
 describe('meal reminders', () => {
-  const { planReminders } = require('../services/notificationService');
+  const { planReminders, reminderSlots } = require('../services/notificationService');
   const types = (plan: any[], day = 0) => plan.filter((p) => p.id.includes(`-${day}-`)).map((p) => p.slot.type);
+  const TIMES = {
+    breakfast: { time: '08:30', on: true },
+    lunch: { time: '13:30', on: true },
+    snack: { time: '17:00', on: false },
+    dinner: { time: '20:30', on: true },
+  };
 
-  it('skips meals already logged today and the streak nudge once anything is logged', () => {
-    const plan = planReminders({ now: new Date(2026, 11, 14, 7, 0), loggedTypesToday: new Set(['breakfast']), loggedAnythingToday: true, proteinShareToday: 0.8 });
+  it('nudges only at the meals the member switched on, and skips meals already logged today', () => {
+    const plan = planReminders({ now: new Date(2026, 11, 14, 7, 0), loggedTypesToday: new Set(['breakfast']), mealTimes: TIMES });
     expect(types(plan)).toEqual(['lunch', 'dinner']);
-    expect(types(plan, 1)).toEqual(['breakfast', 'lunch', 'dinner', 'streak']);
+    expect(types(plan, 1)).toEqual(['breakfast', 'lunch', 'dinner']);
+    expect(plan.find((p: any) => p.slot.type === 'lunch').date.getHours()).toBe(13);
   });
 
-  it('sends the streak nudge when nothing is logged and protein nudge when protein is low', () => {
-    const none = planReminders({ now: new Date(2026, 11, 14, 19, 0), loggedTypesToday: new Set(), loggedAnythingToday: false, proteinShareToday: 0 });
-    expect(types(none)).toEqual(['dinner', 'streak']);
-    const low = planReminders({ now: new Date(2026, 11, 14, 12, 0), loggedTypesToday: new Set(['lunch']), loggedAnythingToday: true, proteinShareToday: 0.3 });
-    expect(types(low)).toEqual(['protein', 'dinner']);
+  it('follows changed times and keeps quiet hours (10 PM to 7 AM)', () => {
+    const slots = reminderSlots({ ...TIMES, snack: { time: '17:15', on: true }, dinner: { time: '22:30', on: true }, breakfast: { time: '06:30', on: true } });
+    expect(slots.map((s: any) => s.type)).toEqual(['lunch', 'snack']);
+    expect(slots[1]).toMatchObject({ hour: 17, minute: 15 });
   });
 
   it('never schedules in the past', () => {
     const now = new Date(2026, 11, 14, 22, 0);
-    const plan = planReminders({ now, loggedTypesToday: new Set(), loggedAnythingToday: false, proteinShareToday: 1 });
+    const plan = planReminders({ now, loggedTypesToday: new Set(), mealTimes: TIMES });
     expect(plan.every((p: any) => p.date.getTime() > now.getTime())).toBe(true);
+    expect(types(plan)).toEqual([]);
   });
 });
 

@@ -12,6 +12,7 @@ from app.core.rate_limit import limiter
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.models.models import Gym, User
 from app.schemas.user import Token, UserCreate, UserOut
+from app.services.profile import clean_name
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -36,7 +37,13 @@ def register(payload: UserCreate, request: Request, db: Session = Depends(get_db
     if existing:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="email_exists")
     # Public sign-up always creates a member. Admins are promoted by scripts/promote_admin.py.
-    user = User(email=email, hashed_password=get_password_hash(payload.password), gym_id=payload.gym_id, role="member")
+    user = User(
+        email=email,
+        hashed_password=get_password_hash(payload.password),
+        gym_id=payload.gym_id,
+        role="member",
+        display_name=clean_name(payload.display_name),
+    )
     db.add(user)
     try:
         db.commit()

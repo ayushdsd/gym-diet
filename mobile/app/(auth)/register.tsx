@@ -20,6 +20,7 @@ export default function Register() {
   const authLoading = useAuth((s) => s.isLoading);
   const { saveAuthData } = useAuth();
   const gymId = useAuth((s) => s.gymId);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -29,6 +30,7 @@ export default function Register() {
   const [formError, setFormError] = useState<string | null>(null);
   const successModal = useCustomModal();
   const slow = useSlowHint(loading);
+  const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
   const confirmRef = useRef<TextInput>(null);
 
@@ -97,6 +99,7 @@ export default function Register() {
           email: email.trim(),
           password: password,
           gym_id: gymId,
+          display_name: name.trim() || null,
         }),
       });
 
@@ -142,7 +145,7 @@ export default function Register() {
         if (loginData.onboarding_completed) {
           router.replace("/(tabs)");
         } else {
-          router.replace("/(onboarding)/gender");
+          router.replace("/(onboarding)/goal");
         }
       } else {
         // Registration succeeded but auto-login failed
@@ -184,7 +187,7 @@ export default function Register() {
           <Animated.View entering={FadeIn.duration(300)} style={styles.header}>
             {gymName ? (
               <View style={styles.gymChip}>
-                <DumbbellIcon size={14} color={colors.primary} />
+                <DumbbellIcon size={14} color={colors.primaryText} />
                 <Text style={styles.gymChipText} numberOfLines={1}>
                   {gymName}
                 </Text>
@@ -198,6 +201,21 @@ export default function Register() {
 
           <Animated.View entering={FadeInDown.delay(80).duration(320)} style={styles.form}>
             <TextField
+              label="Your name"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+              autoComplete="name"
+              textContentType="name"
+              placeholder="First name is fine"
+              editable={!loading}
+              maxLength={40}
+              hint="Your gym board shows your first name and last initial."
+              returnKeyType="next"
+              onSubmitEditing={() => emailRef.current?.focus()}
+            />
+            <TextField
+              ref={emailRef}
               label="Email"
               value={email}
               onChangeText={(v) => {
@@ -302,7 +320,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
     maxWidth: "100%",
   },
-  gymChipText: { ...type.footnote, color: colors.primary },
+  gymChipText: { ...type.footnote, color: colors.primaryText },
   title: { ...type.hero, color: colors.textPrimary, textTransform: "uppercase" },
   subtitle: { ...type.body, color: colors.textSecondary, marginTop: spacing.sm },
   form: { gap: spacing.lg + 2 },

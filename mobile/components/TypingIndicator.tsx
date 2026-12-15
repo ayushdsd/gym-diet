@@ -71,8 +71,9 @@ const styles = StyleSheet.create({
   },
   bubble: {
     backgroundColor: colors.surfaceRaised,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 2,
+    borderBottomWidth: 4,
+    borderColor: colors.line,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 20,

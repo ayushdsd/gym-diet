@@ -62,7 +62,7 @@ export function MealDraftCard({
           {"  "}
           <Text style={{ color: colors.fats }}>F {totals.fats}</Text>
         </Text>
-        <Text style={styles.kcal}>{totals.calories} kcal</Text>
+        <Text style={styles.kcal}>{totals.calories} KCAL</Text>
       </View>
       <View style={styles.actions}>
         <Button
@@ -100,16 +100,18 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     borderRadius: borderRadius.lg,
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.primaryLine,
+    borderWidth: 2,
+    borderBottomWidth: 5,
+    borderColor: colors.line,
+    overflow: "hidden",
   },
-  title: { ...type.overline, color: colors.primary, textTransform: "uppercase" },
+  title: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, letterSpacing: 0.3, color: colors.textPrimary, textTransform: "uppercase" },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: spacing.sm, marginBottom: spacing.xs },
   chip: { minHeight: 32, paddingHorizontal: spacing.md },
   empty: { ...type.subhead, color: colors.textTertiary, paddingVertical: spacing.sm },
-  totals: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: spacing.sm, marginTop: spacing.xs },
-  totalMacros: { ...type.footnote, color: colors.textSecondary },
-  kcal: { ...type.headline, fontFamily: fonts.semibold, color: colors.textPrimary },
+  totals: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 2, borderTopColor: colors.line, paddingTop: spacing.sm, marginTop: spacing.xs },
+  totalMacros: { ...type.footnote, fontFamily: fonts.bold, color: colors.textSecondary },
+  kcal: { fontFamily: fonts.display, fontSize: 26, lineHeight: 34, color: colors.textPrimary, fontVariant: ["tabular-nums"] },
   actions: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.md },
   dismiss: { ...type.footnote, color: colors.textTertiary, textAlign: "center", marginTop: spacing.md, paddingVertical: 4 },
 });

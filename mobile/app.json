@@ -3,38 +3,40 @@
     "name": "AI Diet Tracker",
     "slug": "mobile",
     "scheme": "gymdiet",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0E0D0C"
+      "backgroundColor": "#F4EEE5"
     },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FF9F1C",
+        "backgroundColor": "#FF5A1F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.ayushdsd.mobile",
-      "versionCode": 3,
+      "versionCode": 4,
       "softwareKeyboardLayoutMode": "pan",
       "permissions": [
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.VIBRATE"
       ],
       "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_MICROPHONE"
       ]
     },
     "web": {
@@ -47,7 +49,7 @@
       [
         "expo-notifications",
         {
-          "color": "#FF9F1C"
+          "color": "#FF5A1F"
         }
       ],
       "expo-font",
@@ -57,9 +59,43 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#0E0D0C"
+          "backgroundColor": "#F4EEE5"
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Allow AI Diet Tracker to use the microphone so you can say what you ate.",
+          "recordAudioAndroid": true,
+          "enableBackgroundRecording": false
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow AI Diet Tracker to open your photos so you can log a meal or add a gym photo to a share card.",
+          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo.",
+          "microphonePermission": "Allow AI Diet Tracker to use the microphone so you can say what you ate."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Allow AI Diet Tracker to save share cards to your photos.",
+          "savePhotosPermission": "Allow AI Diet Tracker to save share cards to your photos.",
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      "expo-asset"
     ],
     "extra": {
       "router": {
@@ -70,14 +106,14 @@
       },
       "apiUrl": "https://gym-diet-api.onrender.com"
     },
-    "backgroundColor": "#0E0D0C",
+    "backgroundColor": "#F4EEE5",
     "androidStatusBar": {
-      "barStyle": "light-content",
-      "backgroundColor": "#0E0D0C"
+      "barStyle": "dark-content",
+      "backgroundColor": "#F4EEE5"
     },
     "androidNavigationBar": {
-      "barStyle": "light-content",
-      "backgroundColor": "#0E0D0C"
+      "barStyle": "dark-content",
+      "backgroundColor": "#F4EEE5"
     }
   }
 }

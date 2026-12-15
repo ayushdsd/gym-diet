@@ -111,7 +111,7 @@ _ROWS = [
     ("prawns_curry", "Prawn curry", "jhinga,prawns,shrimp", "katori", 150, 18, 6, 9, False, "protein"),
     ("keema", "Chicken keema", "keema,kheema,mince", "katori", 150, 22, 6, 14, False, "protein"),
     # --- Supplements ---
-    ("whey", "Whey protein scoop", "whey,protein shake,protein,whey protein,scoop,protein powder", "scoop", 30, 24, 3, 1, True, "supplements"),
+    ("whey", "Whey protein scoop", "whey,whey shake,protein shake,protein,whey protein,scoop,protein powder", "scoop", 30, 24, 3, 1, True, "supplements"),
     ("whey_milk", "Whey shake with milk", "whey with milk,protein shake milk", "shake", 280, 32, 15, 9, True, "supplements"),
     ("protein_bar", "Protein bar", "bar,protein bar", "bar", 60, 20, 22, 7, True, "supplements"),
     ("peanut_butter", "Peanut butter (1 tbsp)", "pb,peanut butter", "tbsp", 16, 4, 3, 8, True, "supplements"),

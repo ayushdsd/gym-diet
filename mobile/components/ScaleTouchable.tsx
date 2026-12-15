@@ -40,7 +40,7 @@ export function ScaleTouchable({
     onPressIn?.(e);
   };
   const handleOut = (e: GestureResponderEvent) => {
-    scale.value = withSpring(1, { damping: 14, stiffness: 300, mass: 0.6 });
+    scale.value = withSpring(1, { damping: 24, stiffness: 300, mass: 0.6 });
     opacity.value = withTiming(1, { duration: 160 });
     onPressOut?.(e);
   };

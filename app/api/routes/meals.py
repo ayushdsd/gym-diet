@@ -1,11 +1,13 @@
 import logging
 from datetime import timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from datetime import date
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
-from app.models.models import MealLog, SavedMeal, User
+from app.models.models import MealLog, SavedMeal, StreakHistory, User
 from app.schemas.meal import MealCreate, MealOut, MealUpdate, RepeatMeal, SavedMealCreate
 from app.services.meal_logging import (
     build_meal_fields,
@@ -18,7 +20,7 @@ from app.services.meal_logging import (
     meal_local_date,
     update_meal,
 )
-from app.services.meal_logging import serialize_meal
+from app.services.meal_logging import GOALS, PROTEIN_MIN_SHARE, serialize_meal
 from app.services.nutrition import sum_macros, weekly_averages
 
 router = APIRouter()
@@ -102,7 +104,7 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
     """
     Returns monthly goal completion data for the current month.
     Each day is marked as:
-    - completed: protein >= 90% of target and calories within ±10%
+    - completed: protein >= 90% of target (the daily goal)
     - missed: has data but didn't meet goals
     - no_data: no meals logged
     """
@@ -150,8 +152,7 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
             totals = daily_totals[day_str]
             total_days_with_data += 1
             
-            # Protein at least 90% of target and calories within 10%
-            goal_completed = len(completed_goals(totals, TARGETS)) == 2
+            goal_completed = len(completed_goals(totals, TARGETS)) == len(GOALS)
             
             if goal_completed:
                 completed_count += 1
@@ -179,6 +180,115 @@ def get_monthly_goals(db: Session = Depends(get_db), user: User = Depends(get_cu
         "completed_count": completed_count,
         "total_days": len(days_data),
         "completion_rate": round(completion_rate, 1)
+    }
+
+
+def _month_start(month: str | None, today: date) -> date:
+    if not month:
+        return today.replace(day=1)
+    try:
+        y, m = (int(x) for x in month.split("-", 1))
+        return date(y, m, 1)
+    except (ValueError, TypeError):
+        raise HTTPException(status_code=400, detail="bad_month")
+
+
+def _next_month(d: date) -> date:
+    return d.replace(year=d.year + 1, month=1) if d.month == 12 else d.replace(month=d.month + 1)
+
+
+def _protein_by_day(db: Session, user: User, start: date, end: date) -> tuple[dict, dict]:
+    """Protein and meal count per local day, for days start..end-1."""
+    s, _ = local_day_bounds(user, start)
+    e, _ = local_day_bounds(user, end)
+    rows = (
+        db.query(MealLog)
+        .filter(MealLog.user_id == user.id, MealLog.gym_id == user.gym_id, MealLog.created_at >= s, MealLog.created_at < e)
+        .all()
+    )
+    protein, meals = {}, {}
+    for m in rows:
+        d = meal_local_date(user, m)
+        protein[d] = protein.get(d, 0) + (m.protein or 0)
+        meals[d] = meals.get(d, 0) + 1
+    return protein, meals
+
+
+@router.get("/consistency")
+def get_consistency(
+    month: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}$"),
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    """
+    The Progress screen: a month calendar (logged / protein hit / freeze /
+    festival pause per day) and last week's protein bars (Monday to Sunday).
+    Rewards logging and protein; calories eaten are never graded here.
+    """
+    today = local_today(user)
+    first = _month_start(month, today)
+    nxt = _next_month(first)
+    last_monday = today - timedelta(days=today.weekday() + 7)
+    span_start = min(first, last_monday)
+    span_end = max(nxt, last_monday + timedelta(days=7))
+    protein, meals = _protein_by_day(db, user, span_start, span_end)
+    target = get_user_targets(user)["protein"] or 1
+    history = {
+        r.date: r
+        for r in db.query(StreakHistory)
+        .filter(StreakHistory.user_id == user.id, StreakHistory.date >= first, StreakHistory.date < nxt)
+        .all()
+    }
+
+    def pct(d: date) -> int:
+        return round(protein.get(d, 0) / target * 100)
+
+    days = []
+    d = first
+    logged = hit = 0
+    while d < nxt:
+        h = history.get(d)
+        is_logged = meals.get(d, 0) > 0
+        is_hit = is_logged and protein.get(d, 0) >= target * PROTEIN_MIN_SHARE
+        logged += is_logged
+        hit += is_hit
+        days.append({
+            "date": d.isoformat(),
+            "future": d > today,
+            "today": d == today,
+            "logged": is_logged,
+            "protein_hit": is_hit,
+            "freeze": bool(h and h.freeze_used and not h.paused and not is_logged),
+            "paused": bool(h and h.paused and not is_logged),
+            "protein": protein.get(d, 0),
+            "protein_pct": pct(d),
+        })
+        d += timedelta(days=1)
+
+    week = []
+    for i in range(7):
+        wd = last_monday + timedelta(days=i)
+        week.append({
+            "date": wd.isoformat(),
+            "logged": meals.get(wd, 0) > 0,
+            "protein": protein.get(wd, 0),
+            "protein_pct": pct(wd),
+            "protein_hit": meals.get(wd, 0) > 0 and protein.get(wd, 0) >= target * PROTEIN_MIN_SHARE,
+        })
+    return {
+        "month": first.strftime("%Y-%m"),
+        "month_label": first.strftime("%B %Y"),
+        "protein_target": target,
+        "days": days,
+        "logged_days": logged,
+        "protein_days": hit,
+        "last_week": {
+            "start": last_monday.isoformat(),
+            "end": (last_monday + timedelta(days=6)).isoformat(),
+            "days": week,
+            "protein_days": sum(1 for w in week if w["protein_hit"]),
+            "logged_days": sum(1 for w in week if w["logged"]),
+        },
     }
 
 

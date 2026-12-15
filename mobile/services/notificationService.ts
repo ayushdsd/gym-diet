@@ -1,23 +1,21 @@
 /**
  * Meal reminders.
  *
- * One-off reminders are scheduled for the next 3 days at breakfast, lunch and
- * dinner time, plus a "save your streak" nudge at 9:30 PM. Every time the app
- * opens or a meal is logged they are rebuilt, so:
- *  - today's breakfast reminder is skipped once breakfast is logged,
- *  - the streak nudge is skipped once anything is logged today,
- *  - a protein nudge at 6 PM only goes out when protein is under 60%.
+ * One nudge at each meal time the member switched on (Settings > Meal times),
+ * for the next 3 days, and nothing else. Quiet hours are 10 PM to 7 AM: a meal
+ * time inside them gets no reminder. Every time the app opens, a meal is logged
+ * or the times change, reminders are rebuilt, so a meal already logged today
+ * gets no reminder.
  *
- * Uses DATE triggers, which work on Android and iOS. (The old version used
- * calendar triggers, which are iOS-only, so Android users never got reminders.)
- *
+ * Uses DATE triggers, which work on Android and iOS.
  * Notifications aren't supported on web.
  */
 import { Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { MealType } from "./api";
+import type { MealTimes, MealType } from "./api";
 import { useMeals } from "../store/useMeals";
-import { useGamification } from "../store/useGamification";
+import { MEAL_TYPES } from "../utils/meals";
+import { DEFAULT_MEAL_TIMES, minutesOf } from "../utils/mealTimes";
 
 let Notifications: any = null;
 if (Platform.OS !== "web") {
@@ -37,23 +35,31 @@ const ID_PREFIX = "meal-reminder";
 const DAYS_AHEAD = 3;
 const CHANNEL_ID = "meal-reminders";
 
-type Slot = { type: MealType | "streak" | "protein"; hour: number; minute: number };
+type Slot = { type: MealType; hour: number; minute: number };
 
-export const REMINDER_SLOTS: Slot[] = [
-  { type: "breakfast", hour: 9, minute: 0 },
-  { type: "lunch", hour: 13, minute: 30 },
-  { type: "protein", hour: 18, minute: 0 },
-  { type: "dinner", hour: 20, minute: 30 },
-  { type: "streak", hour: 21, minute: 30 },
-];
+export const QUIET_START = 22 * 60; // 10 PM
+export const QUIET_END = 7 * 60; // 7 AM
 
-const COPY: Record<Slot["type"], { title: string; body: string }> = {
+/** Meal slots the member switched on, outside quiet hours, in time order. */
+export function reminderSlots(times: MealTimes | null | undefined): Slot[] {
+  const t = times || DEFAULT_MEAL_TIMES;
+  return MEAL_TYPES.filter((m) => t[m]?.on)
+    .map((m) => {
+      const mins = minutesOf(t[m].time);
+      return { type: m, hour: Math.floor(mins / 60), minute: mins % 60 };
+    })
+    .filter((sl) => {
+      const mins = sl.hour * 60 + sl.minute;
+      return mins >= QUIET_END && mins < QUIET_START;
+    })
+    .sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute));
+}
+
+const COPY: Record<MealType, { title: string; body: string }> = {
   breakfast: { title: "Breakfast logged?", body: "Tap and pick from your recent meals. Takes 5 seconds." },
   lunch: { title: "Lunch time", body: 'Type it like you\'d say it: "2 roti, dal, thoda chawal".' },
   snack: { title: "Snack time", body: "Log it while you remember." },
   dinner: { title: "Log dinner", body: "One quick log keeps today on track." },
-  protein: { title: "Protein check", body: "You're under 60% of today's protein. Paneer, eggs or a shake?" },
-  streak: { title: "Keep your streak alive", body: "You haven't logged anything today. One meal keeps it going." },
 };
 
 export async function getRemindersEnabled(): Promise<boolean> {
@@ -103,7 +109,6 @@ async function hasPermission(): Promise<boolean> {
 
 // Reminders scheduled by app versions before 1.3
 const LEGACY_IDS = ["morning-reminder", "afternoon-reminder", "evening-reminder", "goal-completion-reminder", "protein-boost-reminder"];
-let lastProteinTarget = 0;
 
 export async function cancelMealReminders(): Promise<void> {
   if (!Notifications) return;
@@ -118,55 +123,45 @@ export async function cancelMealReminders(): Promise<void> {
 export type ReminderState = {
   now: Date;
   loggedTypesToday: Set<string>;
-  loggedAnythingToday: boolean;
-  proteinShareToday: number; // 0..1
+  mealTimes?: MealTimes | null;
 };
 
 /** Which reminders to schedule, as [id, date, slot]. Pure, so it can be tested. */
 export function planReminders(state: ReminderState): Array<{ id: string; date: Date; slot: Slot }> {
   const out: Array<{ id: string; date: Date; slot: Slot }> = [];
+  const slots = reminderSlots(state.mealTimes);
   for (let d = 0; d < DAYS_AHEAD; d++) {
-    for (const slot of REMINDER_SLOTS) {
+    for (const slot of slots) {
       const date = new Date(state.now);
       date.setDate(date.getDate() + d);
       date.setHours(slot.hour, slot.minute, 0, 0);
       if (date.getTime() <= state.now.getTime() + 60_000) continue;
-      if (d === 0) {
-        if (slot.type === "streak" && state.loggedAnythingToday) continue;
-        if (slot.type === "protein" && (!state.loggedAnythingToday || state.proteinShareToday >= 0.6)) continue;
-        if (state.loggedTypesToday.has(slot.type)) continue;
-      } else if (slot.type === "protein") {
-        continue; // only decided on the day
-      }
+      if (d === 0 && state.loggedTypesToday.has(slot.type)) continue;
       out.push({ id: `${ID_PREFIX}-${d}-${slot.type}`, date, slot });
     }
   }
   return out;
 }
 
-/** Rebuild reminders from today's meals. Safe to call often. */
-export async function refreshMealReminders(proteinTarget?: number): Promise<void> {
+/** Rebuild reminders from today's meals and the member's meal times. Safe to call often. */
+export async function refreshMealReminders(_proteinTarget?: number): Promise<void> {
   if (!Notifications) return;
   try {
     await cancelMealReminders();
     if (!(await getRemindersEnabled()) || !(await hasPermission())) return;
 
-    const { todayMeals, macroTotals } = useMeals.getState();
-    if (proteinTarget) lastProteinTarget = proteinTarget;
-    const target = lastProteinTarget;
+    const { todayMeals } = useMeals.getState();
+    const { useProfile } = require("../store/useProfile");
     const plan = planReminders({
       now: new Date(),
       loggedTypesToday: new Set(todayMeals.map((m) => m.meal_type || "").filter(Boolean)),
-      loggedAnythingToday: todayMeals.length > 0,
-      proteinShareToday: target > 0 ? macroTotals.protein / target : 1,
+      mealTimes: useProfile.getState().profile?.meal_times,
     });
-    const streak = useGamification.getState().currentStreak;
     for (const { id, date, slot } of plan) {
       const copy = COPY[slot.type];
-      const body = slot.type === "streak" && streak > 1 ? `Your ${streak}-day streak ends at midnight. One meal keeps it going.` : copy.body;
       await Notifications.scheduleNotificationAsync({
         identifier: id,
-        content: { title: copy.title, body, data: { url: "/(tabs)/log-meal" } },
+        content: { title: copy.title, body: copy.body, data: { url: "/(tabs)", log: slot.type } },
         trigger: {
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date,

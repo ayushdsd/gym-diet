@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, type, gutter } from '../../constants/theme';
+import { colors, spacing, type, gutter, fonts } from '../../constants/theme';
 import { ArrowLeftIcon } from '../icons/icons';
 import { IconButton } from './IconButton';
 
@@ -83,13 +83,13 @@ const styles = StyleSheet.create({
     minHeight: 60,
   },
   headerText: { flex: 1 },
-  headerTitle: { ...type.title3, color: colors.textPrimary },
+  headerTitle: { ...type.title2, color: colors.textPrimary },
   headerSub: { ...type.footnote, color: colors.textTertiary },
   right: { minWidth: 44, alignItems: 'flex-end' },
   section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.md },
-  sectionTitle: { ...type.overline, color: colors.textSecondary, textTransform: 'uppercase' },
+  sectionTitle: { ...type.overline, color: colors.textPrimary, textTransform: 'uppercase' },
   sectionAction: { minHeight: 32, justifyContent: 'center' },
-  sectionActionText: { ...type.footnote, color: colors.primary },
+  sectionActionText: { ...type.footnote, color: colors.primaryText },
 });
 
 /** Bottom action bar that sits above the home indicator / nav bar. */
@@ -100,7 +100,7 @@ export function StickyFooter({ children, style }: { children: React.ReactNode; s
   );
 }
 
-/** App mark: a saffron plate with a rising bar, plus the wordmark. */
+/** App mark: an orange plate with three rising ink bars, plus the wordmark. */
 export function BrandMark({ size = 36, showName = true }: { size?: number; showName?: boolean }) {
   return (
     <View style={footerStyles.brand} accessible accessibilityLabel="AI Diet Tracker">
@@ -121,11 +121,11 @@ const footerStyles = StyleSheet.create({
     paddingHorizontal: gutter,
     paddingTop: spacing.md,
     backgroundColor: colors.background,
-    borderTopWidth: 1,
-    borderTopColor: colors.divider,
+    borderTopWidth: 2,
+    borderTopColor: colors.line,
     gap: spacing.sm,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   mark: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandName: { ...type.overline, color: colors.textPrimary, letterSpacing: 2 },
+  brandName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: 0.6, color: colors.textPrimary },
 });

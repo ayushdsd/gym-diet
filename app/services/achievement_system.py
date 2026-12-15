@@ -88,8 +88,94 @@ BADGE_DEFINITIONS = {
         "tier": "gold",
         "icon": "👑",
         "condition": lambda db, user, context: calculate_level(user.total_xp) >= 50
-    }
+    },
+    # Launch design (Dec 2026)
+    "photo_finish": {
+        "name": "Photo Finish",
+        "description": "First meal logged by photo",
+        "tier": "bronze",
+        "icon": "📸",
+        "condition": lambda db, user, context: _count_meals_by_source(db, user, "photo") >= 1
+    },
+    "say_it": {
+        "name": "Say It",
+        "description": "First meal logged by voice",
+        "tier": "bronze",
+        "icon": "🎙️",
+        "condition": lambda db, user, context: _count_meals_by_source(db, user, "voice") >= 1
+    },
+    "protein_30": {
+        "name": "Protein 30",
+        "description": "30 days on protein",
+        "tier": "gold",
+        "icon": "🥩",
+        "condition": lambda db, user, context: _count_daily_goals_completed(db, user) >= 30
+    },
+    "desi_protein": {
+        "name": "Desi Protein",
+        "description": "10 protein days on veg food",
+        "tier": "silver",
+        "icon": "🌿",
+        "condition": lambda db, user, context: _count_veg_protein_days(db, user) >= 10
+    },
+    "iron_week": {
+        "name": "Iron Week",
+        "description": "Top of your gym board for a week",
+        "tier": "gold",
+        "icon": "🏋️",
+        "condition": lambda db, user, context: _topped_last_weeks_board(db, user)
+    },
 }
+
+# Goal for each badge's progress bar (badges not listed have no bar)
+BADGE_GOALS = {
+    "first_meal": 1, "consistent_logger": 50, "macro_master": 10, "week_warrior": 7, "month_champion": 30,
+    "century_club": 100, "level_10": 10, "level_20": 20, "level_50": 50, "photo_finish": 1, "say_it": 1,
+    "protein_30": 30, "desi_protein": 10,
+}
+
+
+def _count_meals_by_source(db: Session, user: User, source: str) -> int:
+    return db.query(func.count(MealLog.id)).filter(MealLog.user_id == user.id, MealLog.source == source).scalar() or 0
+
+
+def _count_veg_protein_days(db: Session, user: User) -> int:
+    """Protein days where every food we can identify was vegetarian."""
+    from app.data.indian_foods import FOODS_BY_ID
+    from app.services.meal_logging import meal_local_date
+
+    days = [
+        r[0].split(":", 1)[1]
+        for r in db.query(XPLog.reason).filter(XPLog.user_id == user.id, XPLog.action_type == "daily_goal").all()
+        if r[0] and r[0].startswith("daily_goal:")
+    ]
+    if len(days) < 10:
+        return len(days) if user.food_style in ("veg", "jain") else 0
+    meals = db.query(MealLog).filter(MealLog.user_id == user.id).all()
+    nonveg = set()
+    known = set()
+    for m in meals:
+        d = meal_local_date(user, m).isoformat()
+        for it in (m.items or []):
+            food = FOODS_BY_ID.get(it.get("food_id") or "")
+            if food:
+                known.add(d)
+                if not food["veg"]:
+                    nonveg.add(d)
+    veg_style = user.food_style in ("veg", "jain")
+    return sum(1 for d in days if d not in nonveg and (d in known or veg_style))
+
+
+def _topped_last_weeks_board(db: Session, user: User) -> bool:
+    from datetime import timedelta
+    from app.api.routes.board import board_scores, week_bounds
+    from app.services.meal_logging import local_today
+
+    if user.board_opt_out:
+        return False
+    monday, _ = week_bounds(local_today(user))
+    scores = board_scores(db, user, monday - timedelta(days=7), monday)
+    return bool(scores) and scores[0]["user"].id == user.id and scores[0]["points"] > 0
 
 
 def _count_daily_goals_completed(db: Session, user: User) -> int:

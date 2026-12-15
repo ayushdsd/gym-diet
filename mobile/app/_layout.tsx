@@ -4,24 +4,22 @@ import { Platform, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useFonts } from "expo-font";
+import { Anton_400Regular } from "@expo-google-fonts/anton";
 import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
-} from "@expo-google-fonts/barlow";
-import {
-  BarlowCondensed_500Medium,
-  BarlowCondensed_600SemiBold,
-  BarlowCondensed_700Bold,
-} from "@expo-google-fonts/barlow-condensed";
-import { colors } from "../constants/theme";
+  Archivo_400Regular,
+  Archivo_500Medium,
+  Archivo_600SemiBold,
+  Archivo_700Bold,
+  Archivo_800ExtraBold,
+} from "@expo-google-fonts/archivo";
+import { colors, isDark } from "../constants/theme";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import "../global.css";
 import { installSessionGuard } from "../services/sessionGuard";
 import { useAuth } from "../store/useAuth";
 import { wakeServer } from "../config/api";
+import { useUI } from "../store/useUI";
 
 installSessionGuard();
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -29,19 +27,18 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /**
  * Root Layout Component
  * 
- * Loads the Barlow / Barlow Condensed fonts behind the splash screen, then renders the stack
- * on the dark "Chalk & Saffron" ground. Badges draw vector icons (BadgeGrid maps the
+ * Loads the Anton / Archivo fonts behind the splash screen, then renders the stack
+ * on the warm "Golden Hour Pro" paper ground. Badges draw vector icons (BadgeGrid maps the
  * server's badge ids to icons), so nothing else needs preloading.
  */
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
-    BarlowCondensed_500Medium,
-    BarlowCondensed_600SemiBold,
-    BarlowCondensed_700Bold,
+    Anton_400Regular,
+    Archivo_400Regular,
+    Archivo_500Medium,
+    Archivo_600SemiBold,
+    Archivo_700Bold,
+    Archivo_800ExtraBold,
   });
   const ready = fontsLoaded || !!fontError;
 
@@ -60,12 +57,17 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
-    // Tapping a meal reminder opens the log meal screen
+    // Tapping a meal reminder opens Today with the log sheet ready for that meal
     if (Platform.OS === "web") return;
     const Notifications = require("expo-notifications");
     const sub = Notifications.addNotificationResponseReceivedListener((response: any) => {
-      const url = response?.notification?.request?.content?.data?.url;
-      if (typeof url === "string" && useAuth.getState().token) router.push(url as any);
+      const data = response?.notification?.request?.content?.data || {};
+      if (!useAuth.getState().token) return;
+      router.push("/(tabs)" as any);
+      if (data.log) {
+        const mealType = ["breakfast", "lunch", "snack", "dinner"].includes(data.log) ? data.log : undefined;
+        setTimeout(() => useUI.getState().openLog({ mealType }), 400);
+      }
     });
     return () => sub.remove();
   }, []);
@@ -76,7 +78,7 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
-      <StatusBar style="light" backgroundColor={colors.background} />
+      <StatusBar style={isDark ? "light" : "dark"} backgroundColor={colors.background} />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -88,6 +90,8 @@ export default function RootLayout() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(onboarding)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="share" options={{ headerShown: false, animation: "slide_from_right" }} />
+        <Stack.Screen name="paywall" options={{ headerShown: false, presentation: "modal", animation: "slide_from_bottom" }} />
         <Stack.Screen name="+not-found" options={{ headerShown: false }} />
       </Stack>
     </GestureHandlerRootView>
