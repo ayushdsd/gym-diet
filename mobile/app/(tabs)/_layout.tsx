@@ -13,20 +13,25 @@ import { Ic, IcName } from "../../components/launch/Ic";
 
 const TABS: { name: string; label: string; icon: IcName }[] = [
   { name: "index", label: "Today", icon: "home" },
-  { name: "progress", label: "Progress", icon: "chart" },
+  { name: "coach", label: "Coach", icon: "dumbbell" },
   { name: "add-meal-placeholder", label: "LOG", icon: "plus" },
   { name: "gym", label: "Gym", icon: "users" },
   { name: "you", label: "You", icon: "user" },
 ];
 
-/** Screens reached from You (Streak, Trophy room, Coach, settings) keep "You" lit. */
-const UNDER_YOU = new Set(["streak", "trophies", "settings", "ai-coach", "ai-chat"]);
+/** Screens reached from You (Progress, Streak, Trophy room, settings) keep "You" lit. */
+const UNDER_YOU = new Set(["progress", "streak", "trophies", "settings", "ai-coach"]);
+/** The exercise pages and "Ask your coach" keep "Coach" lit. */
+const UNDER_COACH = new Set(["exercise", "credits", "ai-chat", "plans", "plan", "plan-builder", "workout", "workout-done"]);
+/** Full-screen while lifting: no tab bar on the logger and its summary. */
+const NO_BAR = new Set(["workout", "workout-done"]);
 const UNDER_TODAY = new Set(["log-meal"]);
 
 function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
-  const active = UNDER_YOU.has(current) ? "you" : UNDER_TODAY.has(current) ? "index" : current;
+  if (NO_BAR.has(current)) return null;
+  const active = UNDER_YOU.has(current) ? "you" : UNDER_COACH.has(current) ? "coach" : UNDER_TODAY.has(current) ? "index" : current;
   return (
     <View style={[s.nav, { height: 76 + insets.bottom, paddingBottom: 6 + insets.bottom }]} accessibilityRole="tablist">
       {TABS.map((t) => {
@@ -102,11 +107,19 @@ export default function TabsLayout() {
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
       >
         <Tabs.Screen name="index" options={{ title: "Today" }} />
-        <Tabs.Screen name="progress" options={{ title: "Progress" }} />
+        <Tabs.Screen name="coach" options={{ title: "Coach" }} />
         <Tabs.Screen name="add-meal-placeholder" options={{ title: "Log" }} />
         <Tabs.Screen name="gym" options={{ title: "Gym" }} />
         <Tabs.Screen name="you" options={{ title: "You" }} />
         {/* Not in the bar */}
+        <Tabs.Screen name="progress" options={{ href: null }} />
+        <Tabs.Screen name="exercise" options={{ href: null }} />
+        <Tabs.Screen name="credits" options={{ href: null }} />
+        <Tabs.Screen name="plans" options={{ href: null }} />
+        <Tabs.Screen name="plan" options={{ href: null }} />
+        <Tabs.Screen name="plan-builder" options={{ href: null }} />
+        <Tabs.Screen name="workout" options={{ href: null }} />
+        <Tabs.Screen name="workout-done" options={{ href: null }} />
         <Tabs.Screen name="streak" options={{ href: null }} />
         <Tabs.Screen name="trophies" options={{ href: null }} />
         <Tabs.Screen name="settings" options={{ href: null }} />

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { useWorkout } from "./useWorkout";
 import { apiService } from "../services/api";
 import { secureStorage } from "../utils/secureStorage";
 import { useChat } from "./useChat";
@@ -40,6 +41,7 @@ function clearUserStores() {
     useMeals.getState().setTodayMeals([]);
     useMeals.getState().setMacroTotals({ protein: 0, carbs: 0, fats: 0, calories: 0 });
     useGamification.getState().reset();
+    useWorkout.getState().reset(true);
   } catch {}
 }
 
@@ -174,6 +176,7 @@ export const useAuth = create<AuthState>((set, get) => ({
       useMeals.getState().setMacroTotals({ protein: 0, carbs: 0, fats: 0, calories: 0 });
       await useGamification.getState().reset();
       useGym.getState().clearGymData();
+      useWorkout.getState().reset();
       
       // Clear API token
       apiService.setToken(null);

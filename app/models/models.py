@@ -214,3 +214,61 @@ class FistBump(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
 
     __table_args__ = (UniqueConstraint("from_user_id", "to_user_id", "week", name="uq_fist_bump"),)
+
+
+class WorkoutPlan(Base):
+    """A member's current training plan. One per member; saving a new plan replaces it.
+
+    days: [{"name": "Push", "exercises": [{"id": 73, "sets": 3, "reps": "8-12"}]}]
+    Exercise ids are the app's exercise library ids (wger ids).
+    """
+    __tablename__ = "workout_plan"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    template: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    days: Mapped[list] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+
+class WorkoutSession(Base):
+    """A finished workout. client_id makes saving safe to retry from a flaky connection."""
+    __tablename__ = "workout_session"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    gym_id: Mapped[int | None] = mapped_column(ForeignKey("gym.id", ondelete="SET NULL"), nullable=True, index=True)
+    client_id: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    plan_day: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    duration_s: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    volume_kg: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    set_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    prs: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    xp_awarded: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+    __table_args__ = (UniqueConstraint("user_id", "client_id", name="uq_workout_session_client"),)
+
+    sets: Mapped[list["WorkoutSet"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan", order_by="WorkoutSet.id"
+    )
+
+
+class WorkoutSet(Base):
+    __tablename__ = "workout_set"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    session_id: Mapped[int] = mapped_column(ForeignKey("workout_session.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, index=True)
+    exercise_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0)  # exercise order in the workout
+    set_no: Mapped[int] = mapped_column(Integer, nullable=False)
+    kg: Mapped[float] = mapped_column(Float, nullable=False, default=0)
+    reps: Mapped[int] = mapped_column(Integer, nullable=False)
+
+    session: Mapped[WorkoutSession] = relationship(back_populates="sets")

@@ -91,7 +91,8 @@ const dark: typeof light = {
   surface2: '#2E251E',
   surface3: '#3A2F26',
   line: '#3A2F26',
-  shadowEdge: '#000000',
+  // Visible against the near-black ground: with #000 the 6px hard-shadow edge vanished and cards looked cut off
+  shadowEdge: '#4A3B2E',
   hero: '#19140F',
   onHero: palette.chalk,
   onHeroMuted: '#C2B2A2',

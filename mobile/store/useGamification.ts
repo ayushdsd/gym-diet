@@ -19,7 +19,7 @@ export type Badge = {
 export type XPTransaction = {
   id: number;
   delta: number;
-  action_type: "meal_logged" | "macro_goal" | "daily_goal";
+  action_type: "meal_logged" | "macro_goal" | "daily_goal" | "workout_logged";
   reason: string;
   created_at: string;
 };

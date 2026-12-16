@@ -62,7 +62,7 @@ export default function Trophies() {
             <View style={s.grid}>
               {shown.map((b) => (
                 <View key={b.id} style={s.cell}>
-                  <BadgeCard b={b} />
+                  <BadgeCard b={b} fixed />
                 </View>
               ))}
             </View>
