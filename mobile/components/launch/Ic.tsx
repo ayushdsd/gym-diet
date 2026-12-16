@@ -52,7 +52,10 @@ export type IcName =
   | 'cal'
   | 'gift'
   | 'moon'
-  | 'phone';
+  | 'phone'
+  | 'play'
+  | 'swap'
+  | 'link';
 
 const hidden: object = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' };
 
@@ -95,6 +98,9 @@ const SHAPES: Record<IcName, React.ReactNode> = {
   'repeat': <><Path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5" /></>,
   'sun': <><Circle cx={12} cy={12} r={4} /><Path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5" /></>,
   'pause': <><Path d="M8 5v14M16 5v14" /></>,
+  'play': <><Path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></>,
+  'swap': <><Path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" /></>,
+  'link': <><Path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
   'flash': <><Path d="M13 2 4 14h7l-1 8 9-12h-7z" /></>,
   'gallery': <><Rect x={3} y={3} width={18} height={18} rx={3} /><Path d="M3 16l5-5 4 4 3-3 6 6" /></>,
   'keyboard': <><Rect x={2} y={6} width={20} height={12} rx={2} /><Path d="M6 10h0M10 10h0M14 10h0M18 10h0M7 14h10" /></>,
@@ -107,7 +113,7 @@ const SHAPES: Record<IcName, React.ReactNode> = {
 
 export function Ic({ name, color, size = 22, sw = 2.2 }: { name: IcName; color: string; size?: number; sw?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...hidden}>
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" color={color} stroke={color} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...hidden}>
       {SHAPES[name]}
     </Svg>
   );

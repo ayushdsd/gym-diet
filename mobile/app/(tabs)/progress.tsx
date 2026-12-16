@@ -6,7 +6,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LiftScrollView } from "../../components/fun/LiftScrollView";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { colors, fonts, isDark, palette } from "../../constants/theme";
 import { apiService, Checkin, Consistency, WeightResponse } from "../../services/api";
 import { useProfile } from "../../store/useProfile";
@@ -27,6 +27,7 @@ function shiftMonth(key: string, by: number) {
 }
 
 export default function Progress() {
+  const router = useRouter();
   const { height: H } = useWindowDimensions();
   const profile = useProfile((p) => p.profile);
   const version = useUI((u) => u.dataVersion);
@@ -152,6 +153,9 @@ export default function Progress() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: g }} onRefresh={() => load(month)}>
+        <View style={{ flexDirection: "row" }}>
+          <IconBtn name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/you"))} testID="progress-back" />
+        </View>
         <ScreenHead over="Your consistency" title="Progress" />
         {error && !data ? <ErrorState onAction={() => load(month)} message="Pull down to try again." /> : null}
         {!data && !error ? <Skeleton height={330} radius={16} /> : null}
