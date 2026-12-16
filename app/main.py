@@ -3,6 +3,9 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pathlib import Path
+
+from starlette.staticfiles import StaticFiles
 
 from app.api.routes.ai import router as ai_router
 from app.api.routes.auth import router as auth_router
@@ -58,3 +61,19 @@ app.include_router(ai_router, prefix="/ai", tags=["ai"])
 app.include_router(user_router, prefix="/user", tags=["user"])
 app.include_router(gamification_router, prefix="/gamification", tags=["gamification"])
 app.include_router(board_router, prefix="/board", tags=["board"])
+
+
+class CachedStatic(StaticFiles):
+    """Exercise photos and videos never change under the same name, so phones may keep them."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=2592000, immutable"
+        return response
+
+
+# Exercise library media (built by scripts/build_exercise_library.py; credits in media/exercises/CREDITS.md)
+MEDIA_DIR = Path(__file__).resolve().parent.parent / "media"
+if MEDIA_DIR.is_dir():
+    app.mount("/media", CachedStatic(directory=MEDIA_DIR), name="media")

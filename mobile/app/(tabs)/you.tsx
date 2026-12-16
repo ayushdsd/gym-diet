@@ -111,10 +111,10 @@ export default function You() {
         </Hero>
 
         <Card pad={6}>
+          <Row icon="chart" title="Progress" sub="Your weeks, protein days and weight" onPress={() => router.push("/(tabs)/progress")} tone={palette.ice} testID="you-progress" />
           <Row icon="flame" title="Streak" sub="Freezes, repair, festival mode" onPress={() => router.push("/(tabs)/streak")} tone={palette.sun} testID="you-streak" />
           <Row icon="trophy" title="Trophy room" sub="Badges and level" onPress={() => router.push("/(tabs)/trophies")} tone={palette.orange} testID="you-trophies" />
           <Row icon="share" title="Share your week" sub="Story cards for Instagram and WhatsApp" onPress={() => router.push("/share")} tone={palette.pink} testID="you-share" />
-          <Row icon="sparkle" title="AI coach" sub="Ask about food, protein, your week" onPress={() => router.push("/(tabs)/ai-coach")} tone={palette.ice} />
         </Card>
 
         <AppearancePicker />
