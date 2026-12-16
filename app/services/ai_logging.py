@@ -21,7 +21,7 @@ from openai import OpenAI
 
 from app.core.config import settings
 from app.schemas.ai import AIResult
-from app.services.ai import RESPONSE_FORMAT, build_meal_draft, parse_ai_result
+from app.services.ai import RESPONSE_FORMAT, build_meal_draft, chat_completion, parse_ai_result
 from app.services.foods import (
     AMOUNT_WORDS, GRAM_UNITS, ML_UNITS, describe_items, find_food, item_from_food, servings_for, sum_items,
 )
@@ -38,10 +38,13 @@ PARSE_PROMPT = (
 )
 
 PHOTO_PROMPT = (
+    RESPONSE_FORMAT
+    + "\n\nTHIS REQUEST IS A PHOTO. It overrides the intent rule above: the user is showing you food they ate, "
+    "so intent is \"log_meal\" whenever you can see any food or drink, and items lists each one. "
     "You look at a photo of an Indian meal and list each food you can see with a household portion "
     "(roti, katori, plate, piece, glass). Be realistic about home portions; a steel katori is about 150 g. "
-    "If it isn't food, return intent \"question\" and items []. intent is \"log_meal\" when you find food.\n"
-    + RESPONSE_FORMAT
+    "Give quantity in household units, not grams, unless a packet label shows the weight. "
+    "Only if there is clearly no food at all, return intent \"question\", items [] and say so in reply."
 )
 
 VOICE_HINT = "Meal log in Hinglish, for example: 2 roti, dal, thoda chawal, ek katori dahi, paneer bhurji."
@@ -161,25 +164,23 @@ def local_parse(text: str) -> dict:
 
 
 def _chat_json(client: OpenAI, model: str, system: str, user_content) -> Optional[AIResult]:
+    messages = [{"role": "system", "content": system}, {"role": "user", "content": user_content}]
     for _ in range(2):
         try:
-            chat = client.chat.completions.create(
-                model=model,
-                messages=[{"role": "system", "content": system}, {"role": "user", "content": user_content}],
-                temperature=0.2,
-                response_format={"type": "json_object"},
-                max_tokens=700,
-            )
-            result = parse_ai_result(chat.choices[0].message.content or "")
+            text = chat_completion(client, model, messages, max_out=700)
+            result = parse_ai_result(text)
             if result:
                 return result
+            logger.warning("OpenAI reply was not a meal JSON: %r", (text or "")[:300])
         except Exception as e:  # network, rate limit, bad request
             logger.warning("OpenAI call failed: %s", e)
     return None
 
 
-def _draft(result: AIResult, engine: str) -> dict:
-    draft = build_meal_draft(result) if result.intent == "log_meal" else {
+def _draft(result: AIResult, engine: str, trust_items: bool = False) -> dict:
+    # A photo is always a meal: use whatever foods the model listed, even if it picked another intent
+    use_items = result.intent == "log_meal" or (trust_items and bool(result.items))
+    draft = build_meal_draft(result) if use_items else {
         "items": [], "totals": sum_items([]), "meal_type": None, "description": None,
     }
     draft["reply"] = result.reply
@@ -237,13 +238,17 @@ def parse_photo(raw: bytes, note: Optional[str] = None) -> Optional[dict]:
         return None
     url = f"data:{mime};base64,{base64.b64encode(raw).decode()}"
     content = [
-        {"type": "text", "text": "What did I eat? " + (f"Note: {note}" if note else "")},
-        {"type": "image_url", "image_url": {"url": url, "detail": "low"}},
+        {"type": "text", "text": "Log this meal from my photo." + (f" Note: {note}" if note else "")},
+        # "high" so the model can tell dal from sabzi; the app already shrinks photos to ~1024 px
+        {"type": "image_url", "image_url": {"url": url, "detail": "high"}},
     ]
     result = _chat_json(client, settings.OPENAI_VISION_MODEL, PHOTO_PROMPT, content)
     if not result:
         return None
-    return _draft(result, "ai")
+    draft = _draft(result, "ai", trust_items=True)
+    if not draft["items"]:
+        logger.info("Photo had no foods (intent=%s, %d raw items): %r", result.intent, len(result.items), (result.reply or "")[:200])
+    return draft
 
 
 AUDIO_TYPES = {

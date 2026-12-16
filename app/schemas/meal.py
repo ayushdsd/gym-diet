@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 MAX_MACRO_GRAMS = 1000
 MealType = Literal["breakfast", "lunch", "snack", "dinner"]
@@ -13,8 +13,30 @@ class MealItemIn(BaseModel):
     given here are used (custom food or AI estimate)."""
     food_id: Optional[str] = Field(default=None, max_length=60)
     name: str = Field(default="Food", max_length=80)
-    quantity: float = Field(default=1, gt=0, le=50)
+    # Up to 2000 so AI items in grams or ml ("150 g rice") save instead of failing with 422
+    quantity: float = Field(default=1, gt=0, le=2000)
     unit: Optional[str] = Field(default=None, max_length=20)
+
+    @field_validator("quantity", mode="before")
+    @classmethod
+    def _quantity(cls, v):
+        # A missing or broken number from an AI draft means one serving, not a failed save
+        try:
+            q = float(v)
+        except (TypeError, ValueError):
+            return 1
+        return 1 if q != q else q  # NaN
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def _name(cls, v):
+        # AI names can be long or missing; trim instead of rejecting the whole meal
+        return (str(v).strip() or "Food")[:80] if v is not None else "Food"
+
+    @field_validator("unit", mode="before")
+    @classmethod
+    def _unit(cls, v):
+        return str(v).strip()[:20] or None if v is not None else None
     protein: Optional[float] = Field(default=None, ge=0, le=MAX_MACRO_GRAMS)
     carbs: Optional[float] = Field(default=None, ge=0, le=MAX_MACRO_GRAMS)
     fats: Optional[float] = Field(default=None, ge=0, le=MAX_MACRO_GRAMS)

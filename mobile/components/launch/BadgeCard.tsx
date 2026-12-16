@@ -27,7 +27,10 @@ export function rarityOf(b: Badge): Rarity {
   return b.rarity || (b.tier === "gold" ? "legendary" : b.tier === "silver" ? "rare" : "common");
 }
 
-export function BadgeCard({ b, big }: { b: Badge; big?: boolean }) {
+/** Height of every card in the Trophy room grid, so the rows line up whatever the text length. */
+export const BADGE_CELL_HEIGHT = 256;
+
+export function BadgeCard({ b, big, fixed }: { b: Badge; big?: boolean; fixed?: boolean }) {
   const r = rarityOf(b);
   const locked = !b.unlocked;
   const sc = big ? 1.6 : 1;
@@ -44,10 +47,10 @@ export function BadgeCard({ b, big }: { b: Badge; big?: boolean }) {
     <View
       accessible
       accessibilityLabel={`${b.name}, ${r}${locked ? ", locked" : ""}. ${desc}${b.progress ? `. ${b.progress.current} of ${b.progress.goal}` : ""}`}
-      style={[s.badge, { backgroundColor: bg, borderColor: bd, borderStyle: locked ? "dashed" : "solid", borderRadius: 16 * sc }]}
+      style={[s.badge, { backgroundColor: bg, borderColor: bd, borderStyle: locked ? "dashed" : "solid", borderRadius: 16 * sc }, fixed && s.fixed]}
     >
       {r === "legendary" && !locked ? <Stripes h={4} /> : null}
-      <View style={{ padding: 12 * sc, gap: 8 * sc }}>
+      <View style={[{ padding: 12 * sc, gap: 8 * sc }, fixed && { flex: 1 }]}>
         <View style={s.badgeTop}>
           <Text style={[s.tier, { color: tier, fontSize: 11 * sc, letterSpacing: 1.5 * sc }]}>{r.toUpperCase()}</Text>
           {locked ? <Ic name="lock" color={colors.textMuted} size={16} sw={2.4} /> : null}
@@ -55,11 +58,11 @@ export function BadgeCard({ b, big }: { b: Badge; big?: boolean }) {
         <View style={[s.emb, { width: 56 * sc, height: 56 * sc, borderRadius: 18 * sc, backgroundColor: emb, opacity: locked ? 0.8 : 1 }]}>
           <Ic name={ICONS[b.key || ""] || "star"} color={embFg} size={28 * sc} sw={2.4} />
         </View>
-        <View>
-          <Text style={[s.bName, { color: fg, fontSize: 20 * sc, lineHeight: 24 * sc }]}>{b.name}</Text>
-          <Text style={[s.bDesc, { color: sub, fontSize: 13 * sc, lineHeight: 18 * sc }]}>{desc}</Text>
+        <View style={fixed ? { flex: 1 } : undefined}>
+          <Text numberOfLines={fixed ? 2 : undefined} style={[s.bName, { color: fg, fontSize: 20 * sc, lineHeight: 24 * sc }]}>{b.name}</Text>
+          <Text numberOfLines={fixed ? (locked && b.progress ? 2 : 3) : undefined} style={[s.bDesc, { color: sub, fontSize: 13 * sc, lineHeight: 18 * sc }]}>{desc}</Text>
           {locked && b.progress ? (
-            <View style={{ marginTop: 8 }}>
+            <View style={{ marginTop: fixed ? "auto" : 8, paddingTop: fixed ? 8 : 0 }}>
               <Bar pct={(b.progress.current / b.progress.goal) * 100} color={colors.text} track={isDark ? colors.background : colors.surface3} h={8} />
               <Text style={s.prog}>
                 {b.progress.current} / {b.progress.goal}
@@ -75,6 +78,7 @@ export function BadgeCard({ b, big }: { b: Badge; big?: boolean }) {
 
 const s = StyleSheet.create({
   badge: { borderWidth: 2, borderBottomWidth: 6, borderBottomColor: colors.shadowEdge, overflow: "hidden" },
+  fixed: { height: BADGE_CELL_HEIGHT },
   badgeTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   tier: { fontFamily: fonts.bold },
   emb: { alignItems: "center", justifyContent: "center" },

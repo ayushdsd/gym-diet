@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from typing import Optional, Tuple
@@ -8,6 +9,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from app.core.config import settings
 from app.schemas.ai import AIItem, AIResult
+
+logger = logging.getLogger(__name__)
 
 
 RESPONSE_FORMAT = """Respond ONLY with a JSON object:
@@ -57,27 +60,53 @@ def parse_ai_result(text: str) -> Optional[AIResult]:
         return None
 
 
-def _invoke_chat(client: OpenAI, message: str, model: str, json_mode: bool) -> str:
-    if json_mode:
-        chat = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": message},
-            ],
-            temperature=0.2,
-            response_format={"type": "json_object"},
-        )
-    else:
-        chat = client.chat.completions.create(
-            model=model,
-            messages=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": message},
-            ],
-            temperature=0.2,
-        )
-    return chat.choices[0].message.content or ""
+def is_reasoning_model(model: str) -> bool:
+    """GPT-5/6 and o-series models reject temperature and max_tokens, and count reasoning
+    tokens against max_completion_tokens."""
+    m = (model or "").lower()
+    return m.startswith(("gpt-5", "gpt-6", "o1", "o3", "o4"))
+
+
+def chat_completion(client: OpenAI, model: str, messages: list, max_out: int = 700, json_mode: bool = True) -> str:
+    """
+    One chat call that works on old and new models. Tries `model`, then
+    settings.OPENAI_FALLBACK_MODEL if the first is refused. Returns the reply text
+    ("" when the model said nothing). Raises the last error when every model fails.
+    """
+    models = [model]
+    fallback = settings.OPENAI_FALLBACK_MODEL
+    if fallback and fallback != model:
+        models.append(fallback)
+    last: Optional[Exception] = None
+    for name in models:
+        kwargs = {"model": name, "messages": messages}
+        if json_mode:
+            kwargs["response_format"] = {"type": "json_object"}
+        if is_reasoning_model(name):
+            # Leave room for reasoning tokens, or the visible reply comes back empty
+            kwargs["max_completion_tokens"] = max_out + 2000
+            kwargs["reasoning_effort"] = "low"
+        else:
+            kwargs["max_tokens"] = max_out
+            kwargs["temperature"] = 0.2
+        try:
+            chat = client.chat.completions.create(**kwargs)
+            return chat.choices[0].message.content or ""
+        except Exception as e:
+            last = e
+            logger.warning("OpenAI %s call failed: %s", name, e)
+            # Retry the same model once without the optional reasoning setting
+            if "reasoning_effort" in kwargs and "reasoning" in str(e).lower():
+                kwargs.pop("reasoning_effort")
+                try:
+                    chat = client.chat.completions.create(**kwargs)
+                    return chat.choices[0].message.content or ""
+                except Exception as e2:
+                    last = e2
+                    logger.warning("OpenAI %s retry failed: %s", name, e2)
+    if last:
+        raise last
+    return ""
 
 
 def build_enhanced_system_prompt(user, db: Session) -> str:
@@ -182,15 +211,7 @@ def call_openai_with_context(
     
     for _ in range(max_retries + 1):
         try:
-            chat = client.chat.completions.create(
-                model=model,
-                messages=messages,
-                temperature=0.2,
-                response_format={"type": "json_object"},
-                max_tokens=700
-            )
-            
-            content = chat.choices[0].message.content or ""
+            content = chat_completion(client, model, messages, max_out=700)
             result = parse_ai_result(content)
             
             if result:
@@ -213,7 +234,8 @@ def build_meal_draft(result: AIResult) -> dict:
     anything else keeps the model's estimate.
     """
     from app.services.foods import (
-        describe_items, find_food, item_from_food, normalize_items, parse_quantity, servings_for, sum_items,
+        GRAM_UNITS, ML_UNITS, describe_items, find_food, item_from_food, normalize_items, parse_quantity, servings_for,
+        sum_items,
     )
 
     raw = list(result.items)
@@ -233,9 +255,13 @@ def build_meal_draft(result: AIResult) -> dict:
             continue
         if None in (it.protein, it.carbs, it.fats):
             continue
+        unit = (it.unit or "serving").strip()
+        if qty > 20 and unit.lower() in GRAM_UNITS | ML_UNITS:
+            # "150 g" of a food we don't know: one serving of 150 g, so steppers stay sensible
+            unit, qty = f"{qty:g} {'ml' if unit.lower() in ML_UNITS else 'g'}", 1
         custom = normalize_items([{
             "food_id": None, "name": it.name.strip().capitalize()[:80], "quantity": qty,
-            "unit": it.unit or "serving", "protein": it.protein, "carbs": it.carbs, "fats": it.fats,
+            "unit": unit, "protein": it.protein, "carbs": it.carbs, "fats": it.fats,
         }])
         for c in custom:
             c["matched"] = False
