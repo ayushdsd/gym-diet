@@ -12,6 +12,7 @@ jest.mock('expo-router', () => ({
   router: { back: jest.fn(), replace: jest.fn(), push: (...a: any[]) => mockPush(...a), canGoBack: () => true },
   useRouter: () => ({ back: jest.fn(), replace: jest.fn(), push: mockPush, setParams: mockSetParams, canGoBack: () => true }),
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: jest.fn(),
 }));
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('expo-video', () => ({

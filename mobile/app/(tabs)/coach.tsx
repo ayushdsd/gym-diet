@@ -1,5 +1,5 @@
 /**
- * Coach tab: "Ask your coach" (the AI chat), find an exercise by tapping a muscle, and the
+ * Coach tab: today's workout (plan + logger), "Ask your coach" (the AI chat), find an exercise by tapping a muscle, and the
  * exercise library with search and filters. Every exercise here has at least one photo or
  * video from wger.de with a named author (see utils/exercises.ts).
  */
@@ -12,6 +12,7 @@ import { colors, fonts, isDark, palette } from '../../constants/theme';
 import { Card, Chip, Hero, Overline, ScreenHead } from '../../components/launch/Kit';
 import { Ic } from '../../components/launch/Ic';
 import { MuscleMap } from '../../components/coach/MuscleMap';
+import { TodayWorkout } from '../../components/coach/TodayWorkout';
 import { exerciseThumbs } from '../../constants/exerciseThumbs';
 import {
   EMPTY_FILTERS,
@@ -74,6 +75,8 @@ export default function Coach() {
   const header = (
     <View style={{ gap: 12 }}>
       <ScreenHead over={`${EXERCISES.length} exercises · photos & videos`} title="Coach" />
+
+      <TodayWorkout />
 
       <Pressable
         testID="ask-coach"

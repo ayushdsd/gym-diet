@@ -120,7 +120,7 @@
 "group": "back",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"machine"
 ],
 "muscles": [
 "Traps"
@@ -3215,7 +3215,7 @@
 "group": "legs",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"barbell"
 ],
 "muscles": [
 "Hamstrings"
@@ -5529,7 +5529,7 @@
 "group": "back",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"barbell"
 ],
 "muscles": [
 "Glutes"
@@ -6065,7 +6065,7 @@
 "group": "back",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"cable"
 ],
 "muscles": [
 "Lats"
@@ -7065,7 +7065,7 @@
 "group": "legs",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"barbell"
 ],
 "muscles": [
 "Hamstrings",
@@ -7117,7 +7117,7 @@
 "group": "back",
 "type": "strength",
 "equipment": [
-"bodyweight"
+"barbell"
 ],
 "muscles": [
 "Lats"

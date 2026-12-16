@@ -199,7 +199,7 @@ export type BadgesResponse = {
 export type XPTransaction = {
   id: number;
   delta: number;
-  action_type: "meal_logged" | "macro_goal" | "daily_goal";
+  action_type: "meal_logged" | "macro_goal" | "daily_goal" | "workout_logged";
   reason: string;
   created_at: string;
 };
@@ -364,6 +364,46 @@ export type AIDraft = MealDraft & {
   quota?: AIQuota;
 };
 
+// --- Workouts ---
+export type PlanExercise = { id: number; sets: number; reps: string };
+export type PlanDay = { name: string; exercises: PlanExercise[] };
+export type WorkoutPlan = { id?: number; name: string; template: string | null; days: PlanDay[]; next_day?: number };
+export type WorkoutSetIn = { kg: number; reps: number };
+export type WorkoutPayload = {
+  client_id: string;
+  name: string;
+  plan_day: number | null;
+  started_at: string;
+  finished_at: string;
+  exercises: { id: number; sets: WorkoutSetIn[] }[];
+};
+export type PR = { exercise_id: number; kind: "weight" | "e1rm" | "reps"; value: number; previous: number };
+export type WorkoutSummary = {
+  id: number;
+  name: string;
+  plan_day: number | null;
+  started_at: string;
+  finished_at: string;
+  duration_s: number;
+  volume_kg: number;
+  set_count: number;
+  exercise_count: number;
+  exercise_ids: number[];
+  prs: PR[];
+  xp_awarded: number;
+  exercises?: { id: number; sets: WorkoutSetIn[] }[];
+};
+export type SaveWorkoutResponse = {
+  session: WorkoutSummary;
+  prs: PR[];
+  xp_awarded: number;
+  new_total_xp: number;
+  level_up: boolean;
+  new_level?: number;
+  duplicate: boolean;
+};
+export type LastSets = Record<string, { date: string; sets: WorkoutSetIn[]; best_kg: number; best_e1rm: number }>;
+
 class ApiService {
   private token: string | null = null;
   public baseUrl = API_BASE_URL;
@@ -400,6 +440,41 @@ class ApiService {
       console.error(`❌ API Request Failed:`, error);
       throw error;
     }
+  }
+
+  // --- Workouts ---
+
+  async getWorkoutPlan(): Promise<{ plan: WorkoutPlan | null }> {
+    return this.request<{ plan: WorkoutPlan | null }>("/workouts/plan");
+  }
+
+  async saveWorkoutPlan(plan: WorkoutPlan): Promise<{ plan: WorkoutPlan }> {
+    const body = { name: plan.name, template: plan.template, days: plan.days };
+    return this.request<{ plan: WorkoutPlan }>("/workouts/plan", { method: "PUT", body: JSON.stringify(body) });
+  }
+
+  async deleteWorkoutPlan(): Promise<{ plan: null }> {
+    return this.request<{ plan: null }>("/workouts/plan", { method: "DELETE" });
+  }
+
+  async saveWorkout(payload: WorkoutPayload): Promise<SaveWorkoutResponse> {
+    return this.request<SaveWorkoutResponse>("/workouts/sessions", { method: "POST", body: JSON.stringify(payload) });
+  }
+
+  async getWorkouts(limit = 20): Promise<{ sessions: WorkoutSummary[]; this_week: number; total: number }> {
+    return this.request(`/workouts/sessions?limit=${limit}`);
+  }
+
+  async getWorkout(id: number): Promise<{ session: WorkoutSummary }> {
+    return this.request(`/workouts/sessions/${id}`);
+  }
+
+  async deleteWorkout(id: number): Promise<{ deleted: boolean }> {
+    return this.request(`/workouts/sessions/${id}`, { method: "DELETE" });
+  }
+
+  async getLastSets(ids: number[]): Promise<{ last: LastSets }> {
+    return this.request(`/workouts/last?ids=${ids.slice(0, 40).join(",")}`);
   }
 
   async getUserProgress(): Promise<ProgressData> {
