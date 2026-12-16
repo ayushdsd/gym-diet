@@ -1,6 +1,8 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pathlib import Path
@@ -51,6 +53,14 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     # Log the details, never send them to the client
     logger.exception("Unhandled error on %s %s", request.method, request.url.path)
     return JSONResponse(status_code=500, content={"detail": "internal_error"})
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError):
+    # Log which fields failed (no values, they can hold personal data) so app bugs show up in the logs
+    fields = [f"{'.'.join(str(p) for p in e.get('loc', ()))}:{e.get('type')}" for e in exc.errors()[:10]]
+    logger.warning("422 on %s %s: %s", request.method, request.url.path, ", ".join(fields))
+    return await request_validation_exception_handler(request, exc)
 
 
 app.include_router(health_router, prefix="/health", tags=["health"])
