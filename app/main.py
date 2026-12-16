@@ -16,6 +16,7 @@ from app.api.routes.gyms import router as gyms_router
 from app.api.routes.health import router as health_router
 from app.api.routes.meals import router as meals_router
 from app.api.routes.user import router as user_router
+from app.api.routes.workouts import router as workouts_router
 from app.core.config import settings
 from app.middleware.tenant import GymIsolationMiddleware
 
@@ -61,6 +62,7 @@ app.include_router(ai_router, prefix="/ai", tags=["ai"])
 app.include_router(user_router, prefix="/user", tags=["user"])
 app.include_router(gamification_router, prefix="/gamification", tags=["gamification"])
 app.include_router(board_router, prefix="/board", tags=["board"])
+app.include_router(workouts_router, prefix="/workouts", tags=["workouts"])
 
 
 class CachedStatic(StaticFiles):
