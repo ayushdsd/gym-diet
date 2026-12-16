@@ -335,8 +335,8 @@ export default function WorkoutScreen() {
               </View>
               <View style={s.colHead}>
                 <Text style={[s.colText, { width: 36 }]}>SET</Text>
-                <Text style={[s.colText, { flex: 1 }]}>LAST TIME</Text>
-                <Text style={[s.colText, { width: 64, textAlign: 'center' }]}>KG</Text>
+                <Text style={[s.colText, { flex: 1 }]}>LAST</Text>
+                <Text style={[s.colText, { width: 60, textAlign: 'center' }]}>KG</Text>
                 <Text style={[s.colText, { width: 56, textAlign: 'center' }]}>REPS</Text>
                 <View style={{ width: 48 }} />
               </View>
@@ -358,7 +358,15 @@ export default function WorkoutScreen() {
                     onRemove={ex.sets.length > 1 ? () => update((w) => removeSet(w, ei, si)) : undefined}
                     onTick={() => {
                       const willBeDone = !st.done;
-                      update((w) => setField(w, ei, si, { done: willBeDone, reps: st.reps || (willBeDone ? hint : st.reps) }));
+                      // An empty box takes the number from the set above, so one tick logs a repeat set
+                      const above = si > 0 ? ex.sets[si - 1] : undefined;
+                      update((w) =>
+                        setField(w, ei, si, {
+                          done: willBeDone,
+                          kg: st.kg || (willBeDone && above ? above.kg : st.kg),
+                          reps: st.reps || (willBeDone ? above?.reps || hint : st.reps),
+                        }),
+                      );
                       if (willBeDone) {
                         haptics.success();
                         startRest(live.restSeconds);
@@ -568,9 +576,9 @@ const s = StyleSheet.create({
   onDone: { color: isDark ? '#E9D9B8' : '#6B5A45' },
   setNo: { width: 36, height: 36, borderRadius: 10, borderWidth: 2, borderColor: colors.line, alignItems: 'center', justifyContent: 'center' },
   setNoText: { fontFamily: fonts.display, fontSize: 17, color: colors.text },
-  prev: { flex: 1, fontFamily: fonts.semibold, fontSize: 14, color: colors.textMuted },
+  prev: { flex: 1, fontFamily: fonts.semibold, fontSize: 13, color: colors.textMuted },
   num: {
-    width: 64,
+    width: 60,
     height: 48,
     borderRadius: 12,
     borderWidth: 2,

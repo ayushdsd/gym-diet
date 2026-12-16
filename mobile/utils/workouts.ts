@@ -228,14 +228,20 @@ export function goalFromProfile(goalType: string | null | undefined): Goal {
   return 'fit';
 }
 
-/** Exercises a member can swap in for one plan slot, filtered to what is around them. */
+const MOVES = ['squat', 'deadlift', 'lunge', 'press', 'row', 'pulldown', 'pull-up', 'curl', 'extension', 'pushdown', 'fly', 'raise', 'dip', 'crunch', 'shrug', 'thrust', 'kickback', 'leg press'];
+const moveOf = (name: string) => MOVES.filter((m) => name.toLowerCase().includes(m));
+
+/** Exercises a member can swap in for one plan slot: same movement first, then same muscles. */
 export function swapChoices(e: Exercise, where: Where | null, n = 8): Exercise[] {
   const main = e.map.primary.map((m) => m.split(':')[0]);
+  const moves = moveOf(e.name);
   const homeOK = (x: Exercise) => x.equipment.every((q: Equipment) => ['bodyweight', 'dumbbell', 'band', 'trx'].includes(q));
+  const score = (x: Exercise) =>
+    (moveOf(x.name).some((m) => moves.includes(m)) ? 4 : 0) + (x.group === e.group ? 2 : 0) + (x.video ? 1 : 0);
   return EXERCISES.filter((x) => x.id !== e.id && x.type === e.type)
     .filter((x) => (main.length ? main.some((m) => x.map.primary.some((p) => p.startsWith(m + ':'))) : x.group === e.group))
     .filter((x) => (where === 'home' ? homeOK(x) : true))
-    .sort((a, b) => (!!a.video !== !!b.video ? (a.video ? -1 : 1) : a.name.localeCompare(b.name)))
+    .sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name))
     .slice(0, n);
 }
 
