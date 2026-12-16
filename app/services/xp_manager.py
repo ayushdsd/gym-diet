@@ -26,6 +26,7 @@ logger = logging.getLogger(__name__)
 XP_PER_MEAL = 10
 XP_PER_MACRO_GOAL = 15
 XP_DAILY_GOAL = 50
+XP_PER_WORKOUT = 30  # first finished workout of the day
 
 # Streak multipliers
 STREAK_MULTIPLIER_7_DAYS = 1.5
@@ -275,6 +276,12 @@ def award_xp(
         breakdown["macro_goals_completed"] = completed_macros
         breakdown["macro_goal_xp"] = macro_xp
         
+    elif action_type == "workout_logged":
+        base_xp += XP_PER_WORKOUT
+        breakdown["workout_xp"] = XP_PER_WORKOUT
+        reference_id = context.get("session_id")
+        source = "workout"
+
     elif action_type == "daily_goal":
         daily_xp = calculate_daily_goal_xp()
         base_xp += daily_xp

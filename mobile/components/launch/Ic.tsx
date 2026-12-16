@@ -55,7 +55,10 @@ export type IcName =
   | 'phone'
   | 'play'
   | 'swap'
-  | 'link';
+  | 'link'
+  | 'timer'
+  | 'trash'
+  | 'list';
 
 const hidden: object = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' };
 
@@ -100,6 +103,9 @@ const SHAPES: Record<IcName, React.ReactNode> = {
   'pause': <><Path d="M8 5v14M16 5v14" /></>,
   'play': <><Path d="M8 5.5v13l10.5-6.5z" fill="currentColor" /></>,
   'swap': <><Path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5" /></>,
+  'timer': <><Circle cx={12} cy={13} r={8} /><Path d="M12 9v4l2.5 2M10 2h4M12 2v3" /></>,
+  'trash': <><Path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></>,
+  'list': <><Path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" /></>,
   'link': <><Path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
   'flash': <><Path d="M13 2 4 14h7l-1 8 9-12h-7z" /></>,
   'gallery': <><Rect x={3} y={3} width={18} height={18} rx={3} /><Path d="M3 16l5-5 4 4 3-3 6 6" /></>,

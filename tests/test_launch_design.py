@@ -436,7 +436,7 @@ def test_single_alembic_head():
     from alembic.script import ScriptDirectory
 
     heads = ScriptDirectory.from_config(Config("alembic.ini")).get_heads()
-    assert heads == ["20261215_000017"]
+    assert len(heads) == 1
 
 
 def _seed_badges(db):

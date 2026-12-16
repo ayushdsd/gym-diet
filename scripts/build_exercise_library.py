@@ -529,6 +529,18 @@ def clean_text(raw: str) -> list[str]:
     return steps[:8]
 
 
+# wger lists no equipment for some lifts, which would make them look like home
+# exercises in the plan builder. Fixed by hand (wger id -> equipment).
+EQUIPMENT_FIX = {
+    484: ["barbell"],             # rack pull
+    630: ["barbell"],             # sumo deadlift
+    1392: ["barbell"],            # good morning
+    513: ["barbell"],             # T-bar row
+    512: ["cable"],               # seated close-grip row
+    301: ["machine"],             # back extension (roman chair)
+}
+
+
 def classify(name: str, equipment: list[str], category: str) -> tuple[str, list[str]]:
     low = name.lower()
     kind = "mobility" if any(w in low for w in MOBILITY_WORDS) else "strength"
@@ -639,6 +651,7 @@ def main() -> None:
 
         equipment = [e["name"] for e in ex["equipment"]]
         kind, eq = classify(name, equipment, ex["category"]["name"])
+        eq = EQUIPMENT_FIX.get(eid, eq)
         primary = [m["id"] for m in ex["muscles"]]
         secondary = [m["id"] for m in ex["muscles_secondary"] if m["id"] not in primary]
         library.append({
