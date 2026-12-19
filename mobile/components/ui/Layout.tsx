@@ -2,9 +2,10 @@ import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, spacing, type, gutter, fonts } from '../../constants/theme';
+import { colors, spacing, type, gutter } from '../../constants/theme';
 import { ArrowLeftIcon } from '../icons/icons';
 import { IconButton } from './IconButton';
+import { SpotterMark, SpotterWordmark } from '../brand/Spotter';
 
 /** Top bar for pushed screens: back, title, optional right slot. */
 export function ScreenHeader({
@@ -100,18 +101,12 @@ export function StickyFooter({ children, style }: { children: React.ReactNode; s
   );
 }
 
-/** App mark: an orange plate with three rising ink bars, plus the wordmark. */
+/** App mark: the Spotter "s." icon, plus the "spotter." wordmark. */
 export function BrandMark({ size = 36, showName = true }: { size?: number; showName?: boolean }) {
   return (
-    <View style={footerStyles.brand} accessible accessibilityLabel="AI Diet Tracker">
-      <View style={[footerStyles.mark, { width: size, height: size, borderRadius: size * 0.3 }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: size * 0.07, height: size * 0.5 }}>
-          <View style={{ width: size * 0.12, height: '45%', backgroundColor: colors.onPrimary, borderRadius: 2 }} />
-          <View style={{ width: size * 0.12, height: '70%', backgroundColor: colors.onPrimary, borderRadius: 2 }} />
-          <View style={{ width: size * 0.12, height: '100%', backgroundColor: colors.onPrimary, borderRadius: 2 }} />
-        </View>
-      </View>
-      {showName ? <Text style={footerStyles.brandName}>AI DIET TRACKER</Text> : null}
+    <View style={footerStyles.brand} accessible accessibilityLabel="Spotter">
+      <SpotterMark size={size} />
+      {showName ? <SpotterWordmark height={Math.round(size * 0.78)} color={colors.textPrimary} /> : null}
     </View>
   );
 }
@@ -126,6 +121,4 @@ const footerStyles = StyleSheet.create({
     gap: spacing.sm,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  mark: { backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  brandName: { fontFamily: fonts.display, fontSize: 20, lineHeight: 26, letterSpacing: 0.6, color: colors.textPrimary },
 });

@@ -9,8 +9,9 @@ import { fonts, palette } from '../../constants/theme';
 import type { Badge } from '../../services/api';
 import { BadgeCard, rarityOf } from '../launch/BadgeCard';
 import { Stripes } from '../launch/Kit';
+import { SpotterWordmark } from '../brand/Spotter';
 
-export const APP_NAME = 'AI DIET TRACKER';
+export const APP_NAME = 'Spotter';
 export const CARD_W = 360;
 export const CARD_H = 640;
 
@@ -40,7 +41,7 @@ function Brand({ fg, stripe = true }: { fg: string; stripe?: boolean }) {
           <Stripes h={4} />
         </View>
       ) : null}
-      <Text style={[s.brand, { color: fg }]}>{APP_NAME}</Text>
+      <SpotterWordmark height={22} color={fg} />
     </View>
   );
 }
