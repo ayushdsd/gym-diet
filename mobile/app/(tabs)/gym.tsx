@@ -39,8 +39,8 @@ export default function Gym() {
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
-    // The hub is extra: if it fails the board still shows
-    apiService.getGymHub().then(setHub).catch(() => undefined);
+    // The hub is extra: if it fails the board still shows. The Solo league has none.
+    if (!useProfile.getState().profile?.gym?.is_solo) apiService.getGymHub().then(setHub).catch(() => undefined);
     try {
       setBoard(await apiService.getBoard());
       setError(false);

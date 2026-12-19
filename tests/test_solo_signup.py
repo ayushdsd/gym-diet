@@ -75,3 +75,11 @@ def test_solo_member_can_join_a_real_gym_before_first_meal(client, db, gym):
     assert r.status_code == 200, r.text
     db.refresh(u)
     assert u.gym_id == gym.id
+
+
+def test_solo_league_has_no_gym_hub(client, db, gym):
+    register_solo(client, "nohub@example.com")
+    u = db.query(User).filter_by(email="nohub@example.com").one()
+    assert client.get("/gyms/me/hub", headers=auth(u)).status_code == 404
+    member = make_user(db, gym)
+    assert client.get("/gyms/me/hub", headers=auth(member)).status_code == 200
