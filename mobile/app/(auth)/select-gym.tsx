@@ -136,7 +136,7 @@ export default function SelectGym() {
           <EmptyState
             icon={<DumbbellIcon size={24} color={colors.textSecondary} />}
             title="No gyms here yet"
-            message="Try another area, or ask your gym to join AI Diet Tracker."
+            message="Try another area, or ask your gym to join Spotter."
             actionTitle="Change area"
             onAction={() => router.replace("/(auth)/select-location")}
           />

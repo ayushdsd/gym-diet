@@ -300,13 +300,13 @@ export default function Today() {
         <View style={[s.row, { gap: 10 }]}>
           <SmallTile
             icon="trophy"
-            label="Gym"
+            label={board?.solo ? "League" : "Gym"}
             value={board?.opted_out || !me ? "—" : `#${me.rank}`}
             sub={board?.opted_out ? "Board off" : !me ? "No board yet" : board?.to_next ? `${board.to_next.points} pts to #${board.to_next.rank}` : me.points ? "Top of the board" : "Log to score"}
             bg={colors.violet}
             fg={onVio}
             onPress={() => router.push("/(tabs)/gym")}
-            a11y={me ? `Gym board: rank ${me.rank}, ${me.points} points` : "Gym board"}
+            a11y={`${board?.solo ? "Solo league" : "Gym board"}${me ? `: rank ${me.rank}, ${me.points} points` : ""}`}
             testID="gym-tile"
           />
           <WaterTile glasses={checkin?.water_glasses ?? 0} goal={checkin?.water_goal ?? 8} onAdd={() => addWater(1)} onRemove={() => addWater(-1)} />

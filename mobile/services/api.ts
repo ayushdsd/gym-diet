@@ -243,7 +243,7 @@ export type UserProfile = {
   calorie_floor: number;
   ai_meals_logged: number;
   onboarding_completed: boolean;
-  gym: { id: number; name: string; location: string } | null;
+  gym: { id: number; name: string; location: string; is_solo?: boolean } | null;
 };
 
 export type SettingsUpdate = Partial<{
@@ -339,6 +339,8 @@ export type BoardRow = {
 
 export type Board = {
   gym: { id: number; name: string } | null;
+  /** True for the Solo league: everyone who signed up without a gym */
+  solo?: boolean;
   week: number;
   week_id: string;
   starts: string;
@@ -351,6 +353,48 @@ export type Board = {
   podium: BoardRow[];
   rows: BoardRow[];
   coach: { name: string; tip: string };
+};
+
+export type GymPost = {
+  id: number;
+  kind: "announcement" | "event";
+  title: string;
+  body: string | null;
+  tag: string | null;
+  pinned: boolean;
+  starts_at: string | null;
+  place: string | null;
+  created_at: string | null;
+};
+
+export type GymMembership = {
+  plan_name: string;
+  member_code: string | null;
+  started_on: string;
+  expires_on: string;
+  days_left: number;
+  total_days: number;
+  status: "active" | "renew_soon" | "expired";
+  perks: string[];
+};
+
+export type GymHub = {
+  gym: {
+    id: number;
+    name: string;
+    location: string;
+    brand_color: string | null;
+    tagline: string | null;
+    logo_url: string | null;
+    address: string | null;
+    hours: string | null;
+    phone: string | null;
+    whatsapp: string | null;
+    maps_url: string | null;
+  };
+  announcements: GymPost[];
+  events: GymPost[];
+  membership: GymMembership | null;
 };
 
 export type AIQuota = { paywall: boolean; used_this_week: number; limit: number | null; remaining: number | null };
@@ -562,6 +606,10 @@ class ApiService {
     return this.request<{ foods: Food[] }>("/foods");
   }
 
+  async getSoloGym(): Promise<{ id: number; name: string; location: string; is_solo: boolean }> {
+    return this.request("/gyms/solo");
+  }
+
   async getGyms(location?: string): Promise<{ id: number; name: string; location: string }[]> {
     return this.request(`/gyms${location ? `?location=${encodeURIComponent(location)}` : ""}`);
   }
@@ -614,6 +662,10 @@ class ApiService {
 
   async getBoard(): Promise<Board> {
     return this.request<Board>("/board");
+  }
+
+  async getGymHub(): Promise<GymHub> {
+    return this.request<GymHub>("/gyms/me/hub");
   }
 
   async toggleBump(userId: number): Promise<{ user_id: number; bumped_by_me: boolean; bumps: number }> {

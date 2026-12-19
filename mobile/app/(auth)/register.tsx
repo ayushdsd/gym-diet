@@ -5,6 +5,7 @@ import { Text, TextInput, View, StyleSheet, ScrollView, KeyboardAvoidingView, Pl
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../store/useAuth";
+import { isSoloLocation } from "../../utils/solo";
 import { CustomModal } from "../../components/CustomModal";
 import { useCustomModal } from "../../hooks/useCustomModal";
 import { haptics } from "../../utils/haptics";
@@ -20,6 +21,8 @@ export default function Register() {
   const authLoading = useAuth((s) => s.isLoading);
   const { saveAuthData } = useAuth();
   const gymId = useAuth((s) => s.gymId);
+  // Signed up (or signing up) without a gym: the Solo league
+  const solo = isSoloLocation(useAuth((s) => s.location));
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,9 +45,13 @@ export default function Register() {
       return;
     }
 
+    if (solo) {
+      setGymName("Training solo");
+      return;
+    }
     // Load gym name
     loadGymName();
-  }, [gymId, authLoading]);
+  }, [gymId, authLoading, solo]);
 
   const loadGymName = async () => {
     try {
@@ -177,7 +184,7 @@ export default function Register() {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScreenHeader
-          onBack={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/select-gym"))}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace(solo ? "/(auth)/select-location" : "/(auth)/select-gym"))}
         />
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -196,7 +203,11 @@ export default function Register() {
             <Text style={styles.title} accessibilityRole="header">
               Join the{"\n"}floor
             </Text>
-            <Text style={styles.subtitle}>Create your account to start logging meals and earning XP.</Text>
+            <Text style={styles.subtitle}>
+              {solo
+                ? "No gym needed. Log meals, earn XP and climb the Solo league with everyone training on their own."
+                : "Create your account to start logging meals and earning XP."}
+            </Text>
           </Animated.View>
 
           <Animated.View entering={FadeInDown.delay(80).duration(320)} style={styles.form}>
@@ -210,7 +221,7 @@ export default function Register() {
               placeholder="First name is fine"
               editable={!loading}
               maxLength={40}
-              hint="Your gym board shows your first name and last initial."
+              hint={solo ? "The Solo league board shows your first name and last initial." : "Your gym board shows your first name and last initial."}
               returnKeyType="next"
               onSubmitEditing={() => emailRef.current?.focus()}
             />

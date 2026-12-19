@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "AI Diet Tracker",
+    "name": "Spotter",
     "slug": "mobile",
     "scheme": "gymdiet",
     "version": "1.5.0",
@@ -10,14 +10,14 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#F4EEE5"
+      "backgroundColor": "#0D0A08"
     },
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FF5A1F",
+        "backgroundColor": "#19140F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -59,13 +59,13 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#F4EEE5"
+          "backgroundColor": "#0D0A08"
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Allow AI Diet Tracker to use the microphone so you can say what you ate.",
+          "microphonePermission": "Allow Spotter to use the microphone so you can say what you ate.",
           "recordAudioAndroid": true,
           "enableBackgroundRecording": false
         }
@@ -73,22 +73,22 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo."
+          "cameraPermission": "Allow Spotter to use the camera so you can log a meal from a photo."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Allow AI Diet Tracker to open your photos so you can log a meal or add a gym photo to a share card.",
-          "cameraPermission": "Allow AI Diet Tracker to use the camera so you can log a meal from a photo.",
-          "microphonePermission": "Allow AI Diet Tracker to use the microphone so you can say what you ate."
+          "photosPermission": "Allow Spotter to open your photos so you can log a meal or add a gym photo to a share card.",
+          "cameraPermission": "Allow Spotter to use the camera so you can log a meal from a photo.",
+          "microphonePermission": "Allow Spotter to use the microphone so you can say what you ate."
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Allow AI Diet Tracker to save share cards to your photos.",
-          "savePhotosPermission": "Allow AI Diet Tracker to save share cards to your photos.",
+          "photosPermission": "Allow Spotter to save share cards to your photos.",
+          "savePhotosPermission": "Allow Spotter to save share cards to your photos.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo"

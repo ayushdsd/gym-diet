@@ -168,7 +168,7 @@ export default function Settings() {
                 <Text style={s.tName}>Show me on my gym board</Text>
                 <Text style={s.tSub}>Members see points, never meals or weight.</Text>
               </View>
-              <Switch value={!profile.board_opt_out} label="Show me on my gym board" onChange={(v) => update({ board_opt_out: !v })} />
+              <Switch value={!profile.board_opt_out} label={profile.gym?.is_solo ? "Show me on the Solo league board" : "Show me on my gym board"} onChange={(v) => update({ board_opt_out: !v })} />
             </View>
           </Card>
           <Text style={s.tSub}>The app follows your phone’s light or dark setting.</Text>

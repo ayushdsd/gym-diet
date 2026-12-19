@@ -3,7 +3,7 @@
 You need about 20 minutes. Everything below is free.
 
 - **Neon** keeps the database (free, never deleted).
-- **Render** runs the backend at `https://gym-diet-api.onrender.com` (free; it sleeps after 15 minutes with no use, and the first request after that takes up to a minute while it wakes up. The app shows a "waking up the server" note when that happens).
+- **Render** runs the backend at `https://gym-diet-api.onrender.com` (free; the API pings itself every 10 minutes so it doesn't sleep, see "Sleeping" below. If it ever does, the first request takes up to a minute and the app shows a "waking up the server" note).
 - **GitHub** holds the backend code so Render can read it.
 
 The APK `AI-Diet-Tracker-v1.1.0.apk` is already built for `https://gym-diet-api.onrender.com`.
@@ -97,7 +97,11 @@ A new database has no gyms, and the app needs one before anyone can sign up.
 ## Good to know
 
 - **Updates:** push new code to the GitHub repo (or upload changed files on github.com) and Render redeploys automatically. Database migrations run by themselves on every start.
-- **Sleeping:** the free server sleeps after 15 minutes with no requests. The app pings it as soon as it opens, so it's often awake by the time you log in. Render's paid Starter plan never sleeps and needs no code changes.
+- **Sleeping:** Render's free plan sleeps a service after 15 minutes with no requests. The API now keeps itself awake: every 10 minutes it calls its own public `/health` URL (Render sets `RENDER_EXTERNAL_URL` for it, so there's nothing to configure). You'll see `Keep-alive ping ... -> 200` in the Render logs.
+  - It can't wake a server that's already asleep, so after a deploy (or if it ever does fall asleep) open the app or `https://gym-diet-api.onrender.com/health` once.
+  - Running 24/7 uses about 744 of the 750 free instance hours Render gives a workspace each month, so keep it to this one free web service.
+  - Settings, all optional: `KEEP_ALIVE_ENABLED=false` turns it off, `KEEP_ALIVE_INTERVAL_SECONDS` (default 600, min 60), `KEEP_ALIVE_URL` to ping a different URL.
+  - Render's paid Starter plan never sleeps; set `KEEP_ALIVE_ENABLED=false` there.
 - **Limits:** Render free gives 750 instance hours a month (enough for this one service all month). Neon free gives 0.5 GB of storage, plenty for a lot of meal logs.
 - **Something broken?** Look at Render → gym-diet-api → **Logs**. `[check_env] ERROR` lines say which variable is wrong. Fix it in Render → gym-diet-api → **Environment**, then **Manual Deploy → Deploy latest commit**.
 

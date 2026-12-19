@@ -1,6 +1,10 @@
 /**
- * Gym board: weekly consistency points. 10 a day you log, +5 when you hit protein.
- * Never shows weight or what anyone ate.
+ * Gym tab. The top belongs to the member's gym (its colour, logo, membership pass, front desk
+ * announcements and upcoming events, see components/gym/GymHub.tsx); below it is the gym
+ * board: weekly consistency points, 10 a day you log, +5 when you hit protein.
+ * The board never shows weight or what anyone ate.
+ * Solo members (signed up without a gym) see the Solo league: the same board for
+ * everyone training on their own, and nothing else (no hub).
  */
 import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,12 +12,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect } from "expo-router";
 import { colors, fonts, palette } from "../../constants/theme";
-import { apiService, Board, BoardRow } from "../../services/api";
+import { apiService, Board, BoardRow, GymHub } from "../../services/api";
 import { useProfile } from "../../store/useProfile";
 import { useUI } from "../../store/useUI";
 import { Avatar, Btn, Card, ScreenHead } from "../../components/launch/Kit";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { FistBump } from "../../components/fun/FistBump";
+import { Announcements, EventsRail, GymBrandCard, MembershipPass } from "../../components/gym/GymHub";
+import { Overline } from "../../components/launch/Kit";
 
 const PODIUM = [
   { rank: 2, h: 92, col: palette.pink },
@@ -29,9 +35,12 @@ export default function Gym() {
   const version = useUI((u) => u.dataVersion);
   const profile = useProfile((p) => p.profile);
   const [board, setBoard] = useState<Board | null>(null);
+  const [hub, setHub] = useState<GymHub | null>(null);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
+    // The hub is extra: if it fails the board still shows. The Solo league has none.
+    if (!useProfile.getState().profile?.gym?.is_solo) apiService.getGymHub().then(setHub).catch(() => undefined);
     try {
       setBoard(await apiService.getBoard());
       setError(false);
@@ -59,18 +68,42 @@ export default function Gym() {
     load();
   };
 
+  const solo = board ? !!board.solo : !!profile?.gym?.is_solo;
   const rest = board ? board.rows.filter((r) => !board.podium.some((p) => p.user_id === r.user_id)) : [];
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }} onRefresh={load}>
-        <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
-        <Text style={s.sub}>10 points a day you log, +5 when you hit protein. New board every Monday.</Text>
+        {solo ? (
+          <ScreenHead over={board ? `Week ${board.week} · ${board.members} training solo` : "Training solo"} title="Solo league" />
+        ) : hub ? (
+          <>
+            <GymBrandCard hub={hub} />
+            <MembershipPass hub={hub} />
+            <Announcements hub={hub} />
+            <EventsRail hub={hub} />
+            <View style={{ marginTop: 8 }}>
+              <Overline>{board ? `Week ${board.week} · resets Monday` : "This week"}</Overline>
+              <Text accessibilityRole="header" style={s.boardTitle}>
+                Gym board
+              </Text>
+            </View>
+          </>
+        ) : (
+          <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
+        )}
+        <Text style={s.sub}>
+          {solo ? "Everyone training without a gym, on one board. " : ""}10 points a day you log, +5 when you hit protein. New board every Monday.
+        </Text>
         {error && !board ? <ErrorState onAction={load} /> : null}
         {!board && !error ? <Skeleton height={280} radius={16} /> : null}
         {board?.opted_out ? (
           <Card>
             <Text style={s.title}>You’re off the board</Text>
-            <Text style={[s.sub, { marginTop: 6 }]}>You chose “I train at home”. Join to earn points with your gym. Members only see points, never weight or meals.</Text>
+            <Text style={[s.sub, { marginTop: 6 }]}>
+              {solo
+                ? "You turned the board off. Join to earn points in the Solo league. Others only see points, never weight or meals."
+                : "You chose “I train at home”. Join to earn points with your gym. Members only see points, never weight or meals."}
+            </Text>
             <Btn title="Join the board" onPress={join} style={{ marginTop: 12 }} />
           </Card>
         ) : null}
@@ -139,7 +172,7 @@ export default function Gym() {
             <EmptyState title="No points yet this week" message="Log a meal to get on the board. 10 points a day, +5 when you hit protein." />
           )
         ) : null}
-        {board ? (
+        {board && !solo ? (
           <View style={s.tip}>
             <Avatar initials={board.coach.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()} bg={palette.sun} fg={palette.ink} size={40} />
             <View style={{ flex: 1 }}>
@@ -156,6 +189,7 @@ export default function Gym() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   sub: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: -4 },
+  boardTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, textTransform: "uppercase", color: colors.text, marginTop: 4 },
   title: { fontFamily: fonts.display, fontSize: 22, textTransform: "uppercase", color: colors.text },
   podium: { flexDirection: "row", alignItems: "flex-end", gap: 8, borderBottomWidth: 2, borderBottomColor: colors.line },
   podCol: { flex: 1, alignItems: "center", gap: 6 },
