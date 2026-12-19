@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import request_validation_exception_handler
@@ -21,11 +22,24 @@ from app.api.routes.user import router as user_router
 from app.api.routes.workouts import router as workouts_router
 from app.core.config import settings
 from app.middleware.tenant import GymIsolationMiddleware
+from app.services.keep_alive import start_keep_alive, stop_keep_alive
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger("app")
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Pings our own public URL so Render's free plan never puts the API to sleep
+    keep_alive_task = start_keep_alive()
+    try:
+        yield
+    finally:
+        await stop_keep_alive(keep_alive_task)
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="Multi-Gym AI Nutrition SaaS API",
     version="1.0.0",
     # Hide interactive docs in production
