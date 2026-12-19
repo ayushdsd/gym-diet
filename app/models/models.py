@@ -13,6 +13,15 @@ class Gym(Base):
     # Optional trainer tip shown on the gym board (set by an admin)
     coach_name: Mapped[str | None] = mapped_column(String(60), nullable=True)
     coach_tip: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Gym branding shown on the Gym tab (set by an admin). brand_color is a #RRGGBB hex.
+    brand_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    tagline: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    logo_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    address: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    hours: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    whatsapp: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    maps_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
     users: Mapped[list["User"]] = relationship(back_populates="gym", cascade="all, delete-orphan")
 
 
@@ -272,3 +281,35 @@ class WorkoutSet(Base):
     reps: Mapped[int] = mapped_column(Integer, nullable=False)
 
     session: Mapped[WorkoutSession] = relationship(back_populates="sets")
+
+
+class GymPost(Base):
+    """An announcement or event a gym admin posts for their members (Gym tab)."""
+    __tablename__ = "gym_post"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    gym_id: Mapped[int] = mapped_column(ForeignKey("gym.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[str] = mapped_column(String(12), nullable=False)  # announcement | event
+    title: Mapped[str] = mapped_column(String(80), nullable=False)
+    body: Mapped[str | None] = mapped_column(Text, nullable=True)
+    tag: Mapped[str | None] = mapped_column(String(20), nullable=True)  # e.g. "Timings", "Offer", "Challenge"
+    pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)  # events
+    place: Mapped[str | None] = mapped_column(String(80), nullable=True)  # events, e.g. "Studio 2"
+    expires_on: Mapped[date | None] = mapped_column(Date, nullable=True)  # hide after this day
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
+
+
+class GymMembership(Base):
+    """A member's plan at their gym, entered by the gym admin. One per member."""
+    __tablename__ = "gym_membership"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), nullable=False, unique=True)
+    gym_id: Mapped[int] = mapped_column(ForeignKey("gym.id", ondelete="CASCADE"), nullable=False, index=True)
+    plan_name: Mapped[str] = mapped_column(String(40), nullable=False)
+    member_code: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    started_on: Mapped[date] = mapped_column(Date, nullable=False)
+    expires_on: Mapped[date] = mapped_column(Date, nullable=False)
+    perks: Mapped[list | None] = mapped_column(JSON, nullable=True)  # ["Personal trainer: 4 sessions", ...]
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)

@@ -58,7 +58,11 @@ export type IcName =
   | 'link'
   | 'timer'
   | 'trash'
-  | 'list';
+  | 'list'
+  | 'megaphone'
+  | 'call'
+  | 'nav'
+  | 'ticket';
 
 const hidden: object = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' };
 
@@ -114,6 +118,10 @@ const SHAPES: Record<IcName, React.ReactNode> = {
   'cal': <><Rect x={3} y={5} width={18} height={16} rx={2} /><Path d="M3 10h18M8 3v4M16 3v4" /></>,
   'moon': <><Path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></>,
   'phone': <><Rect x={6} y={2} width={12} height={20} rx={3} /><Path d="M10.5 18h3" /></>,
+  'megaphone': <><Path d="M3 10v4a1 1 0 0 0 1 1h3l7 5V4L7 9H4a1 1 0 0 0-1 1zM18 8.5a5 5 0 0 1 0 7M7 15l1.5 5h3" /></>,
+  'call': <><Path d="M5 3h3.5l2 5-2.5 1.5a11 11 0 0 0 6.5 6.5L16 13.5l5 2V19a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z" /></>,
+  'nav': <><Path d="M3 11 21 3l-8 18-2-8z" /></>,
+  'ticket': <><Path d="M3 7a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v3a2 2 0 0 0 0 4v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a2 2 0 0 0 0-4zM14 6v12" strokeDasharray="0" /></>,
   'gift': <><Rect x={3} y={8} width={18} height={13} rx={1} /><Path d="M3 12h18M12 8v13M12 8S10 3 7.5 4.5 9 8 12 8zM12 8s2-5 4.5-3.5S15 8 12 8z" /></>,
 };
 

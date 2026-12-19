@@ -1,6 +1,8 @@
 /**
- * Gym board: weekly consistency points. 10 a day you log, +5 when you hit protein.
- * Never shows weight or what anyone ate.
+ * Gym tab. The top belongs to the member's gym (its colour, logo, membership pass, front desk
+ * announcements and upcoming events, see components/gym/GymHub.tsx); below it is the gym
+ * board: weekly consistency points, 10 a day you log, +5 when you hit protein.
+ * The board never shows weight or what anyone ate.
  */
 import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -8,12 +10,14 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect } from "expo-router";
 import { colors, fonts, palette } from "../../constants/theme";
-import { apiService, Board, BoardRow } from "../../services/api";
+import { apiService, Board, BoardRow, GymHub } from "../../services/api";
 import { useProfile } from "../../store/useProfile";
 import { useUI } from "../../store/useUI";
 import { Avatar, Btn, Card, ScreenHead } from "../../components/launch/Kit";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { FistBump } from "../../components/fun/FistBump";
+import { Announcements, EventsRail, GymBrandCard, MembershipPass } from "../../components/gym/GymHub";
+import { Overline } from "../../components/launch/Kit";
 
 const PODIUM = [
   { rank: 2, h: 92, col: palette.pink },
@@ -29,9 +33,12 @@ export default function Gym() {
   const version = useUI((u) => u.dataVersion);
   const profile = useProfile((p) => p.profile);
   const [board, setBoard] = useState<Board | null>(null);
+  const [hub, setHub] = useState<GymHub | null>(null);
   const [error, setError] = useState(false);
 
   const load = useCallback(async () => {
+    // The hub is extra: if it fails the board still shows
+    apiService.getGymHub().then(setHub).catch(() => undefined);
     try {
       setBoard(await apiService.getBoard());
       setError(false);
@@ -63,7 +70,22 @@ export default function Gym() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }} onRefresh={load}>
-        <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
+        {hub ? (
+          <>
+            <GymBrandCard hub={hub} />
+            <MembershipPass hub={hub} />
+            <Announcements hub={hub} />
+            <EventsRail hub={hub} />
+            <View style={{ marginTop: 8 }}>
+              <Overline>{board ? `Week ${board.week} · resets Monday` : "This week"}</Overline>
+              <Text accessibilityRole="header" style={s.boardTitle}>
+                Gym board
+              </Text>
+            </View>
+          </>
+        ) : (
+          <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
+        )}
         <Text style={s.sub}>10 points a day you log, +5 when you hit protein. New board every Monday.</Text>
         {error && !board ? <ErrorState onAction={load} /> : null}
         {!board && !error ? <Skeleton height={280} radius={16} /> : null}
@@ -156,6 +178,7 @@ export default function Gym() {
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   sub: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.textMuted, marginTop: -4 },
+  boardTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, textTransform: "uppercase", color: colors.text, marginTop: 4 },
   title: { fontFamily: fonts.display, fontSize: 22, textTransform: "uppercase", color: colors.text },
   podium: { flexDirection: "row", alignItems: "flex-end", gap: 8, borderBottomWidth: 2, borderBottomColor: colors.line },
   podCol: { flex: 1, alignItems: "center", gap: 6 },
