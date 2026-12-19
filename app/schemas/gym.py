@@ -14,6 +14,7 @@ class GymOut(BaseModel):
     id: int
     name: str
     location: str
+    is_solo: bool = False
 
 
 HEX = r"^#[0-9A-Fa-f]{6}$"

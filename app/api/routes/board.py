@@ -18,6 +18,7 @@ from app.api.deps import get_current_user, get_db
 from app.models.models import FistBump, MealLog, User
 from app.services.meal_logging import PROTEIN_MIN_SHARE, get_user_targets, local_day_bounds, local_today, meal_local_date
 from app.services.profile import initials, short_display_name
+from app.services.solo import is_solo_gym
 from app.services.streak_tracker import iso_week
 
 router = APIRouter()
@@ -149,6 +150,8 @@ def get_board(db: Session = Depends(get_db), user: User = Depends(get_current_us
         shown.append(me)
     return {
         "gym": {"id": gym.id, "name": gym.name} if gym else None,
+        # Solo members share one league: the board of everyone who signed up without a gym
+        "solo": is_solo_gym(gym),
         "week": int(week.split("W")[1]),
         "week_id": week,
         "starts": monday.isoformat(),

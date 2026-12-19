@@ -10,6 +10,7 @@ import { API_BASE_URL } from "../../config/api";
 import { secureStorage } from "../../utils/secureStorage";
 import { useSlowHint, WAKING_SERVER_TEXT } from "../../hooks/useSlowHint";
 import { colors, spacing, type, gutter } from "../../constants/theme";
+import { SOLO_LOCATION } from "../../utils/solo";
 import {
   BrandMark,
   Button,
@@ -25,6 +26,9 @@ import {
 export default function SelectLocation() {
   const router = useRouter();
   const setLocation = useAuth((s) => s.setLocation);
+  const setGymId = useAuth((s) => s.setGymId);
+  const [soloBusy, setSoloBusy] = useState(false);
+  const [soloError, setSoloError] = useState<string | null>(null);
   const [locations, setLocations] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -72,6 +76,26 @@ export default function SelectLocation() {
     }
 
     router.push("/(auth)/select-gym");
+  };
+
+  // No gym: join the Solo league (one shared board for everyone training on their own)
+  const trainSolo = async () => {
+    haptics.light();
+    setSoloError(null);
+    setSoloBusy(true);
+    try {
+      const response = await fetch(`${API_BASE_URL}/gyms/solo`);
+      if (!response.ok) throw new Error("solo");
+      const solo = await response.json();
+      setGymId(solo.id);
+      setLocation(SOLO_LOCATION);
+      await secureStorage.setItem("location", SOLO_LOCATION).catch(() => {});
+      router.push("/(auth)/register");
+    } catch {
+      setSoloError("Couldn't reach the server. Check your connection and try again.");
+    } finally {
+      setSoloBusy(false);
+    }
   };
 
   return (
@@ -146,11 +170,22 @@ export default function SelectLocation() {
       </ScrollView>
 
       <StickyFooter>
+        {soloError ? <InlineBanner message={soloError} /> : null}
         <Button
           title={selectedLocation ? "Show gyms" : "Choose an area"}
           onPress={continueToGyms}
-          disabled={!selectedLocation}
+          disabled={!selectedLocation || soloBusy}
           testID="continue-to-gyms"
+        />
+        <Button
+          title="No gym? Train solo"
+          loadingTitle="Setting up"
+          variant="ghost"
+          size="md"
+          onPress={trainSolo}
+          loading={soloBusy}
+          accessibilityHint="Sign up without a gym and join the Solo league board"
+          testID="train-solo"
         />
       </StickyFooter>
     </SafeAreaView>

@@ -13,6 +13,7 @@ from app.core.security import create_access_token, get_password_hash, verify_pas
 from app.models.models import Gym, User
 from app.schemas.user import Token, UserCreate, UserOut
 from app.services.profile import clean_name
+from app.services.solo import get_solo_gym
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -29,7 +30,10 @@ def _client_ip(request: Request) -> str:
 @router.post("/register", response_model=UserOut)
 def register(payload: UserCreate, request: Request, db: Session = Depends(get_db)):
     limiter.check(f"register:{_client_ip(request)}", settings.LOGIN_RATE_LIMIT_PER_MINUTE, 60)
-    gym = db.get(Gym, payload.gym_id)
+    if payload.solo or payload.gym_id is None:
+        gym = get_solo_gym(db)
+    else:
+        gym = db.get(Gym, payload.gym_id)
     if not gym:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="gym_not_found")
     email = payload.email.lower()
@@ -40,7 +44,7 @@ def register(payload: UserCreate, request: Request, db: Session = Depends(get_db
     user = User(
         email=email,
         hashed_password=get_password_hash(payload.password),
-        gym_id=payload.gym_id,
+        gym_id=gym.id,
         role="member",
         display_name=clean_name(payload.display_name),
     )

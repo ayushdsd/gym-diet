@@ -243,7 +243,7 @@ export type UserProfile = {
   calorie_floor: number;
   ai_meals_logged: number;
   onboarding_completed: boolean;
-  gym: { id: number; name: string; location: string } | null;
+  gym: { id: number; name: string; location: string; is_solo?: boolean } | null;
 };
 
 export type SettingsUpdate = Partial<{
@@ -339,6 +339,8 @@ export type BoardRow = {
 
 export type Board = {
   gym: { id: number; name: string } | null;
+  /** True for the Solo league: everyone who signed up without a gym */
+  solo?: boolean;
   week: number;
   week_id: string;
   starts: string;
@@ -602,6 +604,10 @@ class ApiService {
 
   async getFoods(): Promise<{ foods: Food[] }> {
     return this.request<{ foods: Food[] }>("/foods");
+  }
+
+  async getSoloGym(): Promise<{ id: number; name: string; location: string; is_solo: boolean }> {
+    return this.request("/gyms/solo");
   }
 
   async getGyms(location?: string): Promise<{ id: number; name: string; location: string }[]> {
