@@ -5,6 +5,7 @@ import { Text, TextInput, View, StyleSheet, ScrollView, KeyboardAvoidingView, Pl
 import { SafeAreaView } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useAuth } from "../../store/useAuth";
+import { isSoloLocation } from "../../utils/solo";
 import { haptics } from "../../utils/haptics";
 import { API_BASE_URL } from "../../config/api";
 import { useSlowHint, WAKING_SERVER_TEXT } from "../../hooks/useSlowHint";
@@ -16,6 +17,8 @@ export default function Login() {
   const authLoading = useAuth((s) => s.isLoading);
   const { saveAuthData } = useAuth();
   const gymId = useAuth((s) => s.gymId);
+  // Signed up (or signing up) without a gym: the Solo league
+  const solo = isSoloLocation(useAuth((s) => s.location));
   const sessionExpired = useAuth((s) => s.sessionExpired);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,9 +37,13 @@ export default function Login() {
       return;
     }
 
+    if (solo) {
+      setGymName("Training solo");
+      return;
+    }
     // Load gym name
     loadGymName();
-  }, [gymId, authLoading]);
+  }, [gymId, authLoading, solo]);
 
   const loadGymName = async () => {
     try {
@@ -127,7 +134,7 @@ export default function Login() {
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScreenHeader
-          onBack={() => (router.canGoBack() ? router.back() : router.replace("/(auth)/select-gym"))}
+          onBack={() => (router.canGoBack() ? router.back() : router.replace(solo ? "/(auth)/select-location" : "/(auth)/select-gym"))}
         />
         <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
           <Animated.View entering={FadeIn.duration(300)} style={styles.header}>

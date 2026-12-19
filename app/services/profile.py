@@ -11,6 +11,7 @@ from app.models.models import MealLog, User
 from app.services.level_system import calculate_level
 from app.services.meal_logging import get_user_targets, local_today
 from app.services.nutrition import PROTEIN_G_PER_KG, calorie_floor, protein_bounds
+from app.services.solo import is_solo_gym
 
 DEFAULT_MEAL_TIMES = {
     "breakfast": {"time": "08:30", "on": True},
@@ -110,7 +111,12 @@ def full_profile(db: Session, user: User) -> dict:
         "calorie_floor": calorie_floor(user.gender, user.age, user.height, user.weight),
         "ai_meals_logged": ai_meal_count(db, user),
         "onboarding_completed": bool(user.onboarding_completed),
-        "gym": {"id": user.gym.id, "name": user.gym.name, "location": user.gym.location} if user.gym else None,
+        "gym": {
+            "id": user.gym.id,
+            "name": user.gym.name,
+            "location": user.gym.location,
+            "is_solo": is_solo_gym(user.gym),
+        } if user.gym else None,
     }
 
 

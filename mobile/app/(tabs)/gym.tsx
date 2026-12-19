@@ -1,6 +1,8 @@
 /**
  * Gym board: weekly consistency points. 10 a day you log, +5 when you hit protein.
  * Never shows weight or what anyone ate.
+ * Solo members (signed up without a gym) see the Solo league: the same board for
+ * everyone training on their own, and nothing else.
  */
 import React, { useCallback, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -59,18 +61,29 @@ export default function Gym() {
     load();
   };
 
+  const solo = board ? !!board.solo : !!profile?.gym?.is_solo;
   const rest = board ? board.rows.filter((r) => !board.podium.some((p) => p.user_id === r.user_id)) : [];
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <LiftScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }} onRefresh={load}>
-        <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
-        <Text style={s.sub}>10 points a day you log, +5 when you hit protein. New board every Monday.</Text>
+        {solo ? (
+          <ScreenHead over={board ? `Week ${board.week} · ${board.members} training solo` : "Training solo"} title="Solo league" />
+        ) : (
+          <ScreenHead over={board?.gym ? `${board.gym.name} · week ${board.week}` : profile?.gym ? profile.gym.name : "Your gym"} title="Gym board" />
+        )}
+        <Text style={s.sub}>
+          {solo ? "Everyone training without a gym, on one board. " : ""}10 points a day you log, +5 when you hit protein. New board every Monday.
+        </Text>
         {error && !board ? <ErrorState onAction={load} /> : null}
         {!board && !error ? <Skeleton height={280} radius={16} /> : null}
         {board?.opted_out ? (
           <Card>
             <Text style={s.title}>You’re off the board</Text>
-            <Text style={[s.sub, { marginTop: 6 }]}>You chose “I train at home”. Join to earn points with your gym. Members only see points, never weight or meals.</Text>
+            <Text style={[s.sub, { marginTop: 6 }]}>
+              {solo
+                ? "You turned the board off. Join to earn points in the Solo league. Others only see points, never weight or meals."
+                : "You chose “I train at home”. Join to earn points with your gym. Members only see points, never weight or meals."}
+            </Text>
             <Btn title="Join the board" onPress={join} style={{ marginTop: 12 }} />
           </Card>
         ) : null}
@@ -139,7 +152,7 @@ export default function Gym() {
             <EmptyState title="No points yet this week" message="Log a meal to get on the board. 10 points a day, +5 when you hit protein." />
           )
         ) : null}
-        {board ? (
+        {board && !solo ? (
           <View style={s.tip}>
             <Avatar initials={board.coach.name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()} bg={palette.sun} fg={palette.ink} size={40} />
             <View style={{ flex: 1 }}>

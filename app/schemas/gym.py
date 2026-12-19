@@ -12,3 +12,4 @@ class GymOut(BaseModel):
     id: int
     name: str
     location: str
+    is_solo: bool = False

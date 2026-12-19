@@ -15,7 +15,9 @@ class UserCreate(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
-    gym_id: int
+    # Leave out (or send solo=true) to sign up without a gym: the member joins the solo league
+    gym_id: Optional[int] = None
+    solo: bool = False
     display_name: Optional[str] = Field(default=None, max_length=40)
 
 
