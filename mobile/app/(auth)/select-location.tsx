@@ -122,7 +122,7 @@ export default function SelectLocation() {
           <EmptyState
             icon={<MapPinIcon size={24} color={colors.textSecondary} />}
             title={searchQuery ? "No areas match" : "No areas yet"}
-            message={searchQuery ? "Try a shorter or different search." : "Ask your gym to get set up on AI Diet Tracker."}
+            message={searchQuery ? "Try a shorter or different search." : "Ask your gym to get set up on Spotter."}
           />
         ) : (
           <View style={styles.list} accessibilityRole="radiogroup">
