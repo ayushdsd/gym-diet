@@ -88,6 +88,8 @@ describe('Exercise screen', () => {
     render(<ExerciseScreen />);
     expect(screen.getByText('Barbell bench press')).toBeTruthy();
     expect(screen.getByText('Muscles')).toBeTruthy();
+    // Bench press has 3D, so the media card opens on it; the video is one tab over.
+    fireEvent.press(screen.getByTestId('media-tab-video'));
     expect(screen.getByTestId('play-video')).toBeTruthy();
     expect(screen.getByText(/Everkinetic, via/)).toBeTruthy();
     expect(screen.getByText(/Goulart, via/)).toBeTruthy();

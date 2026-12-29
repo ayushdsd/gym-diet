@@ -65,11 +65,15 @@ export type IcName =
   | 'ticket'
   | 'gear'
   | 'key'
-  | 'logout';
+  | 'logout'
+  | 'rotate'
+  | 'cube';
 
 const hidden: object = Platform.OS === 'web' ? { 'aria-hidden': true } : { accessible: false, importantForAccessibility: 'no-hide-descendants' };
 
 const SHAPES: Record<IcName, React.ReactNode> = {
+  'rotate': <><Path d="M20.5 10.5c.3.5.5 1 .5 1.5 0 2.2-4 4-9 4s-9-1.8-9-4 4-4 9-4c1.1 0 2.2.1 3.2.3" /><Path d="M13.5 5.5l3 2.8-3 2.7" /></>,
+  'cube': <><Path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></>,
   'flame': <><Path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z" /></>,
   'home': <><Path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></>,
   'chart': <><Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></>,

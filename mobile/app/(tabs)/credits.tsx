@@ -1,15 +1,17 @@
 /**
- * Every author and licence for the exercise photos, drawings, videos and text, plus the
- * open-source body map. Required by the CC BY-SA licences the media is shared under.
+ * Every author and licence for the exercise photos, drawings, videos, text and 3D, plus the
+ * open-source body map. Required by the CC BY-SA and MIT licences the media is shared under.
  */
 import React, { useMemo, useState } from 'react';
-import { FlatList, Linking, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { colors, fonts } from '../../constants/theme';
 import { Card, IconBtn, ScreenHead } from '../../components/launch/Kit';
 import { Ic } from '../../components/launch/Ic';
 import { creditLines, EXERCISES } from '../../utils/exercises';
+import { MIT_NOTICES, MIT_TEXT } from '../../components/three-d/licences';
+import { useThreeDCount } from '../../utils/threeD';
 
 export default function Credits() {
   const router = useRouter();
@@ -19,6 +21,8 @@ export default function Credits() {
     return w ? EXERCISES.filter((e) => e.name.toLowerCase().includes(w) || e.credits.some((c) => c.author.toLowerCase().includes(w))) : EXERCISES;
   }, [q]);
   const authors = useMemo(() => new Set(EXERCISES.flatMap((e) => e.credits.map((c) => c.author))).size, []);
+  const count3d = useThreeDCount();
+  const [licence, setLicence] = useState(false);
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
@@ -54,6 +58,30 @@ export default function Credits() {
                 , public domain (text only).
               </Text>
             </Card>
+            {count3d ? (
+              <Card pad={14}>
+                <Text style={s.name}>3D exercises</Text>
+                {MIT_NOTICES.map((n) => (
+                  <Text key={n.who} style={[s.p, { marginTop: 6 }]}>
+                    {n.what}:{' '}
+                    <Text style={s.u} onPress={() => Linking.openURL(n.url)}>
+                      {n.who}
+                    </Text>
+                    , {n.copyright}. MIT licence.
+                  </Text>
+                ))}
+                <Pressable accessibilityRole="button" onPress={() => setLicence(!licence)} hitSlop={8} testID="mit-licence">
+                  <Text style={[s.p, s.u, { marginTop: 8 }]}>{licence ? 'Hide' : 'Show'} the MIT licence</Text>
+                </Pressable>
+                {licence
+                  ? MIT_TEXT.map((t) => (
+                      <Text key={t.slice(0, 20)} style={[s.line, { marginTop: 6 }]}>
+                        {t}
+                      </Text>
+                    ))
+                  : null}
+              </Card>
+            ) : null}
             <View style={s.search}>
               <Ic name="search" color={colors.textMuted} size={20} sw={2.4} />
               <TextInput value={q} onChangeText={setQ} placeholder="Search exercise or author" placeholderTextColor={colors.textMuted} style={s.input} accessibilityLabel="Search credits" />
