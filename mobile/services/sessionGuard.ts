@@ -1,6 +1,6 @@
-import { router } from "expo-router";
 import { API_BASE_URL } from "../config/api";
 import { useAuth } from "../store/useAuth";
+import { resetTo } from "../navigation/goBack";
 
 let installed = false;
 let handling = false;
@@ -34,7 +34,7 @@ async function handleExpired() {
   handling = true;
   try {
     await useAuth.getState().expireSession();
-    router.replace("/(auth)/login");
+    resetTo("/(auth)/login");
   } finally {
     setTimeout(() => {
       handling = false;

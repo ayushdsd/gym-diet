@@ -12,6 +12,7 @@ from starlette.staticfiles import StaticFiles
 
 from app.api.routes.ai import router as ai_router
 from app.api.routes.auth import router as auth_router
+from app.api.routes.avatars import router as avatars_router
 from app.api.routes.board import router as board_router
 from app.api.routes.foods import router as foods_router
 from app.api.routes.gamification import router as gamification_router
@@ -85,6 +86,7 @@ app.include_router(foods_router, prefix="/foods", tags=["foods"])
 app.include_router(ai_router, prefix="/ai", tags=["ai"])
 app.include_router(user_router, prefix="/user", tags=["user"])
 app.include_router(gamification_router, prefix="/gamification", tags=["gamification"])
+app.include_router(avatars_router, prefix="/avatars", tags=["avatars"])
 app.include_router(board_router, prefix="/board", tags=["board"])
 app.include_router(workouts_router, prefix="/workouts", tags=["workouts"])
 

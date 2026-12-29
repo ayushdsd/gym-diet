@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LiftScrollView } from "../../components/fun/LiftScrollView";
 import { useFocusEffect, useRouter } from "expo-router";
+import { MemberAvatar } from "../../components/launch/MemberAvatar";
 import { colors, fonts, isDark, palette } from "../../constants/theme";
 import { apiService, Board, Checkin, FoodStyle, RecentMeal, StreakSummary } from "../../services/api";
 import { ensureMealReminders } from "../../services/notificationService";
@@ -232,10 +233,10 @@ export default function Today() {
             </Text>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Level ${profile.level}, open profile`} onPress={() => router.push("/(tabs)/you")} style={s.lvl} testID="level-pill">
-            <View style={s.lvlAv}>
-              <Text style={[s.lvlAvText, { color: onVio }]}>{(profile.initials || "A").slice(0, 1)}</Text>
-            </View>
-            <Text style={s.lvlText}>LV {profile.level}</Text>
+            <MemberAvatar url={profile.avatar_url} initials={profile.initials || "A"} bg={colors.violet} fg={onVio} size={36} testID="level-avatar" />
+            <Text style={s.lvlText} numberOfLines={1}>
+              LV {profile.level}
+            </Text>
           </Pressable>
         </View>
 
@@ -375,12 +376,12 @@ export default function Today() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 },
+  head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 },
   hello: { marginTop: 6, fontFamily: fonts.display, fontSize: 34, lineHeight: 40, textTransform: "uppercase", color: colors.text },
-  lvl: { height: 48, paddingLeft: 5, paddingRight: 14, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 8 },
-  lvlAv: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.violet, alignItems: "center", justifyContent: "center" },
-  lvlAvText: { fontFamily: fonts.display, fontSize: 18 },
-  lvlText: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 0.7, color: colors.text },
+  // 48 tall with a 2px line leaves 44: a 36 avatar sits 4 from the top, bottom and left
+  lvl: { height: 48, flexShrink: 0, paddingLeft: 4, paddingRight: 14, borderRadius: 24, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface, flexDirection: "row", alignItems: "center", gap: 8 },
+  // Android adds uneven space around Anton unless the font padding is off and the line is fixed
+  lvlText: { fontFamily: fonts.display, fontSize: 18, lineHeight: 28, letterSpacing: 0.7, color: colors.text, includeFontPadding: false, textAlignVertical: "center" },
   rowBetween: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   baseline: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   heroMeta: { fontFamily: fonts.semibold, fontSize: 14, color: colors.onHeroMuted },

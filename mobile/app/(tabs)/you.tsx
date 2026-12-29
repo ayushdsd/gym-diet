@@ -3,13 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { colors, fonts, palette } from "../../constants/theme";
-import { cancelAllNotifications } from "../../services/notificationService";
-import { useAuth } from "../../store/useAuth";
+import { signOut } from "../../services/signOut";
 import { useProfile } from "../../store/useProfile";
 import { haptics } from "../../utils/haptics";
 import { Ic, IcName } from "../../components/launch/Ic";
-import { Avatar, Card, Hero, Overline, ScreenHead } from "../../components/launch/Kit";
+import { Card, Hero, IconBtn, Overline, ScreenHead } from "../../components/launch/Kit";
 import { Dialog } from "../../components/launch/Dialog";
+import { MemberAvatar } from "../../components/launch/MemberAvatar";
 import { ErrorState, Skeleton } from "../../components/ui";
 import { AppearancePicker } from "../../components/fun/AppearancePicker";
 import { XPBar } from "../../components/fun/XPBar";
@@ -57,11 +57,10 @@ export default function You() {
   const logout = async () => {
     haptics.medium();
     setConfirmOut(false);
-    await cancelAllNotifications().catch(() => {});
-    useProfile.getState().reset();
-    await useAuth.getState().logout();
-    router.replace("/(auth)/select-location");
+    await signOut();
   };
+
+  const openSettings = (section = "top") => router.push({ pathname: "/(tabs)/settings", params: { section, at: String(Date.now()) } });
 
   if (!profile) {
     return (
@@ -76,19 +75,22 @@ export default function You() {
   return (
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 12 }}>
-        <ScreenHead over={profile.gym ? profile.gym.name : "Your profile"} title="You" />
+        <ScreenHead over={profile.gym ? profile.gym.name : "Your profile"} title="You" right={<IconBtn name="gear" label="Settings" onPress={() => openSettings()} testID="open-settings" />} />
         <Hero pad={16}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <Avatar initials={profile.initials} bg={colors.violet} fg={colors.onViolet} size={64} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`${profile.display_name}. Edit profile`} onPress={() => router.push("/(tabs)/edit-profile")} style={({ pressed }) => [s.who, pressed ? { opacity: 0.8 } : null]} testID="you-edit-profile">
+            <MemberAvatar url={profile.avatar_url} initials={profile.initials} bg={colors.violet} fg={colors.onViolet} size={68} testID="you-avatar" />
             <View style={{ flex: 1 }}>
-              <Text style={s.name} numberOfLines={1}>
+              <Text style={s.name} numberOfLines={2}>
                 {profile.display_name}
               </Text>
               <Text style={s.meta}>
                 {profile.goal} · Level {profile.level}
               </Text>
             </View>
-          </View>
+            <View style={s.editDot}>
+              <Ic name="edit" color={colors.onHero} size={20} sw={2.4} />
+            </View>
+          </Pressable>
           {xp ? (
             <View style={{ marginTop: 14 }}>
               <XPBar key={`${xp.from}-${xp.to}`} from={xp.from} to={xp.to} onInk testID="you-xp" />
@@ -128,9 +130,9 @@ export default function You() {
         </Pressable>
 
         <Card pad={6}>
-          <Row icon="edit" title="Targets and goal" sub={`${profile.targets.protein} g protein · ${profile.goal}`} onPress={() => router.push({ pathname: "/(tabs)/settings", params: { section: "targets" } })} testID="you-settings" />
-          <Row icon="bell" title="Meal times and reminders" sub="One nudge at each meal you pick" onPress={() => router.push({ pathname: "/(tabs)/settings", params: { section: "times" } })} />
-          <Row icon="lock" title="Privacy" sub="Weight tracking, gym board" onPress={() => router.push({ pathname: "/(tabs)/settings", params: { section: "privacy" } })} />
+          <Row icon="edit" title="Targets and goal" sub={`${profile.targets.protein} g protein · ${profile.goal}`} onPress={() => openSettings("targets")} testID="you-settings" />
+          <Row icon="bell" title="Meal times and reminders" sub="One nudge at each meal you pick" onPress={() => openSettings("times")} />
+          <Row icon="lock" title="Privacy" sub="Weight tracking, gym board" onPress={() => openSettings("privacy")} />
         </Card>
 
         <Pressable accessibilityRole="button" onPress={() => setConfirmOut(true)} style={s.out} testID="logout">
@@ -147,7 +149,9 @@ export default function You() {
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  name: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, textTransform: "uppercase", color: colors.onHero },
+  who: { flexDirection: "row", alignItems: "center", gap: 14 },
+  editDot: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.heroInset, alignItems: "center", justifyContent: "center" },
+  name: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, textTransform: "uppercase", color: colors.onHero },
   meta: { fontFamily: fonts.semibold, fontSize: 15, color: colors.onHeroMuted },
   stats: { flexDirection: "row", gap: 10, marginTop: 14 },
   stat: { flex: 1, padding: 12, borderRadius: 14, backgroundColor: colors.heroInset },

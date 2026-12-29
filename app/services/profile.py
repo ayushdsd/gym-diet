@@ -8,6 +8,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.models import MealLog, User
+from app.services.avatar import avatar_url
 from app.services.level_system import calculate_level
 from app.services.meal_logging import get_user_targets, local_today
 from app.services.nutrition import PROTEIN_G_PER_KG, calorie_floor, protein_bounds
@@ -92,6 +93,8 @@ def full_profile(db: Session, user: User) -> dict:
         "email": user.email,
         "display_name": display_name(user),
         "initials": initials(user),
+        "avatar_url": avatar_url(user),
+        "member_since": user.created_at.date().isoformat() if user.created_at else None,
         "goal": GOAL_LABELS.get(user.goal_type, user.goal_type or "Not set"),
         "goal_type": user.goal_type,
         "gender": user.gender,

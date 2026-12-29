@@ -156,6 +156,7 @@ export default function WorkoutScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const buzzed = useRef(false);
+  const settleRef = useRef<() => void>(() => {});
   const now = useNow(!!live);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/coach'));
@@ -172,6 +173,12 @@ export default function WorkoutScreen() {
       const wantsDay = params.day != null && params.day !== '' ? Number(params.day) : null;
       const wantsBlank = params.blank === '1';
 
+      // The choice is made: coming back to this page (from an exercise, say) just resumes
+      const settle = () => {
+        if (!cancelled && (wantsDay != null || wantsBlank)) router.setParams({ day: '', blank: '' });
+      };
+      settleRef.current = settle;
+
       const begin = async () => {
         if (wantsDay != null && p?.days[wantsDay]) {
           const day = p.days[wantsDay];
@@ -183,6 +190,7 @@ export default function WorkoutScreen() {
           setLive({ clientId: newClientId(), name: 'Workout', planDay: null, startedAt: new Date().toISOString(), exercises: [], restSeconds: 90 });
         }
         setReady(true);
+        settle();
       };
 
       if (current && (wantsBlank || (wantsDay != null && current.planDay !== wantsDay))) {
@@ -267,6 +275,10 @@ export default function WorkoutScreen() {
     );
   }
 
+  const resume = () => {
+    setConflict(null);
+    settleRef.current();
+  };
   const elapsed = Math.floor((now - new Date(live.startedAt).getTime()) / 1000);
 
   return (
@@ -520,9 +532,9 @@ export default function WorkoutScreen() {
       <Dialog
         visible={!!conflict}
         title="Workout in progress"
-        onClose={() => setConflict(null)}
+        onClose={resume}
         primary={`Resume ${live.name}`}
-        onPrimary={() => setConflict(null)}
+        onPrimary={resume}
         secondary="Close"
         testID="conflict-dialog"
       >

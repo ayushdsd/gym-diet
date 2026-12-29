@@ -343,7 +343,7 @@ export function Avatar({ initials, bg, fg, size = 40, border }: { initials: stri
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center', borderWidth: border ? 2 : 0, borderColor: border }}
     >
-      <Text style={{ fontFamily: fonts.bold, fontSize: Math.round(size * 0.36), color: fg }}>{initials}</Text>
+      <Text style={{ fontFamily: fonts.bold, fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.46), color: fg, includeFontPadding: false, textAlignVertical: 'center' }}>{initials}</Text>
     </View>
   );
 }

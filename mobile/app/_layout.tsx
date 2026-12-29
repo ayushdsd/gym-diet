@@ -62,8 +62,11 @@ export default function RootLayout() {
     const Notifications = require("expo-notifications");
     const sub = Notifications.addNotificationResponseReceivedListener((response: any) => {
       const data = response?.notification?.request?.content?.data || {};
-      if (!useAuth.getState().token) return;
-      router.push("/(tabs)" as any);
+      const { token, onboardingCompleted } = useAuth.getState();
+      if (!token || !onboardingCompleted) return;
+      // Close a share or plans page first, so Today isn't opened a second time on top of it
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate("/(tabs)" as any);
       if (data.log) {
         const mealType = ["breakfast", "lunch", "snack", "dinner"].includes(data.log) ? data.log : undefined;
         setTimeout(() => useUI.getState().openLog({ mealType }), 400);

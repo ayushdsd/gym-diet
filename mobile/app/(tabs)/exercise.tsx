@@ -227,7 +227,7 @@ export default function ExerciseScreen() {
                   key={x.id}
                   accessibilityRole="button"
                   accessibilityLabel={`Swap to ${x.name}`}
-                  onPress={() => router.setParams({ id: String(x.id) })}
+                  onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { id: String(x.id) } })}
                   style={({ pressed }) => [s.swap, pressed ? { opacity: 0.7 } : null]}
                 >
                   <View style={s.swapImg}>

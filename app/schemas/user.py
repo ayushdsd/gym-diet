@@ -69,6 +69,28 @@ class SettingsUpdate(BaseModel):
     festival_days: Optional[int] = Field(default=None, ge=0, le=7)
 
 
+class BodyUpdate(BaseModel):
+    gender: Optional[Literal["male", "female"]] = None
+    age: Optional[int] = Field(default=None, ge=13, le=120)
+    height: Optional[int] = Field(default=None, ge=100, le=250)  # cm
+    weight: Optional[int] = Field(default=None, ge=30, le=300)  # kg
+    # Work the daily targets out again from the new numbers
+    recalculate_targets: bool = False
+
+
+class AvatarIn(BaseModel):
+    image: str = Field(min_length=1, max_length=9_000_000)  # base64, with or without a data: prefix
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+
+class AccountDelete(BaseModel):
+    password: str = Field(max_length=128)
+
+
 class TargetsUpdate(BaseModel):
     protein: Optional[int] = Field(default=None, ge=1, le=1000)
     calories: Optional[int] = Field(default=None, ge=1, le=10000)
