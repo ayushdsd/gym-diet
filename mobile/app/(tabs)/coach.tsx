@@ -3,7 +3,7 @@
  * exercise library with search and filters. Every exercise here has at least one photo or
  * video from wger.de with a named author (see utils/exercises.ts).
  */
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -27,6 +27,7 @@ import {
   TYPES,
 } from '../../utils/exercises';
 import { haptics } from '../../utils/haptics';
+import { useThreeD, useThreeDCount } from '../../utils/threeD';
 
 // Only offer filters that match something in the library.
 const HAS_TYPE = new Set(EXERCISES.map((e) => e.type));
@@ -34,19 +35,23 @@ const HAS_EQUIP = new Set(EXERCISES.flatMap((e) => e.equipment));
 const TYPE_CHIPS = TYPES.filter((t) => HAS_TYPE.has(t.key) && EXERCISES.filter((e) => e.type === t.key).length >= 2);
 const EQUIP_CHIPS = EQUIPMENT.filter((q) => HAS_EQUIP.has(q.key));
 
-function Row({ e, onPress }: { e: Exercise; onPress: () => void }) {
+function Row({ e, onPress, has3d }: { e: Exercise; onPress: () => void; has3d: boolean }) {
   const meta = [e.muscles[0] ?? GROUPS.find((g) => g.key === e.group)?.label, e.equipment.map(equipmentLabel).join(' · ')].filter(Boolean).join(' · ');
   return (
     <Pressable
       testID={`exercise-${e.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${e.name}. ${meta}${e.video ? '. Has video' : ''}`}
+      accessibilityLabel={`${e.name}. ${meta}${has3d ? '. Has 3D' : ''}${e.video ? '. Has video' : ''}`}
       onPress={onPress}
       style={({ pressed }) => [s.row, pressed ? { opacity: 0.7 } : null]}
     >
       <View style={s.thumb}>
         <Image source={exerciseThumbs[e.id]} style={{ width: '100%', height: '100%' }} contentFit="cover" transition={0} />
-        {e.video ? (
+        {has3d ? (
+          <View style={s.badge3d} testID={`badge-3d-${e.id}`}>
+            <Text style={s.badge3dText}>3D</Text>
+          </View>
+        ) : e.video ? (
           <View style={s.vidBadge}>
             <Ic name="play" color={palette.ink} size={11} sw={3} />
           </View>
@@ -68,13 +73,25 @@ function Row({ e, onPress }: { e: Exercise; onPress: () => void }) {
 export default function Coach() {
   const router = useRouter();
   const [f, setF] = useState<Filters>(EMPTY_FILTERS);
-  const list = useMemo(() => filterExercises(f), [f]);
+  const [only3d, setOnly3d] = useState(false);
+  const manifest = useThreeD((st) => st.manifest);
+  const unsupported = useThreeD((st) => st.unsupported);
+  const initThreeD = useThreeD((st) => st.init);
+  useEffect(() => {
+    initThreeD();
+  }, [initThreeD]);
+  const count3d = useThreeDCount();
+  const has3d = useCallback((e: Exercise) => count3d > 0 && !unsupported && !!manifest.exercises[String(e.id)], [count3d, unsupported, manifest]);
+  const list = useMemo(() => {
+    const found = filterExercises(f);
+    return only3d && count3d ? found.filter(has3d) : found;
+  }, [f, only3d, count3d, has3d]);
   const set = useCallback((patch: Partial<Filters>) => setF((cur) => ({ ...cur, ...patch })), []);
-  const active = !!(f.query || f.group || f.equipment || f.type || f.muscle);
+  const active = !!(f.query || f.group || f.equipment || f.type || f.muscle || (only3d && count3d));
 
   const header = (
     <View style={{ gap: 12 }}>
-      <ScreenHead over={`${EXERCISES.length} exercises · photos & videos`} title="Coach" />
+      <ScreenHead over={count3d ? `${EXERCISES.length} exercises · ${count3d} in 3D` : `${EXERCISES.length} exercises · photos & videos`} title="Coach" />
 
       <TodayWorkout />
 
@@ -161,6 +178,25 @@ export default function Coach() {
         ))}
       </ScrollView>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
+        {count3d ? (
+          <>
+            <Pressable
+              testID="filter-3d"
+              accessibilityRole="button"
+              accessibilityLabel="Only exercises with 3D"
+              accessibilityState={{ selected: only3d }}
+              onPress={() => {
+                haptics.selection();
+                setOnly3d(!only3d);
+              }}
+              style={[s.mini, s.mini3d, only3d ? s.miniOn : null]}
+            >
+              <Ic name="cube" color={only3d ? palette.ink : colors.text} size={15} sw={2.6} />
+              <Text style={[s.miniText, only3d ? { color: palette.ink } : null]}>3D</Text>
+            </Pressable>
+            <View style={s.sep} />
+          </>
+        ) : null}
         {TYPE_CHIPS.map((t) => (
           <Pressable
             key={t.key}
@@ -192,7 +228,14 @@ export default function Coach() {
           {list.length} {list.length === 1 ? 'EXERCISE' : 'EXERCISES'}
         </Text>
         {active ? (
-          <Pressable accessibilityRole="button" onPress={() => setF(EMPTY_FILTERS)} hitSlop={8}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => {
+              setF(EMPTY_FILTERS);
+              setOnly3d(false);
+            }}
+            hitSlop={8}
+          >
             <Text style={s.reset}>Clear filters</Text>
           </Pressable>
         ) : null}
@@ -211,7 +254,7 @@ export default function Coach() {
         renderItem={({ item, index }) => (
           <View style={[s.item, index === 0 ? s.first : null, index === list.length - 1 ? s.last : null]}>
             {index > 0 ? <View style={s.divider} /> : null}
-            <Row e={item} onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { id: String(item.id) } })} />
+            <Row e={item} has3d={has3d(item)} onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { id: String(item.id) } })} />
           </View>
         )}
         ListEmptyComponent={
@@ -264,6 +307,20 @@ const s = StyleSheet.create({
   chips: { gap: 8, paddingRight: 16, alignItems: 'center' },
   mini: { height: 36, paddingHorizontal: 12, borderRadius: 10, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surfaceRaised, justifyContent: 'center' },
   miniOn: { backgroundColor: palette.sun, borderColor: palette.ink },
+  mini3d: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  badge3d: {
+    position: 'absolute',
+    right: 3,
+    bottom: 3,
+    paddingHorizontal: 4,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: palette.ink,
+    backgroundColor: palette.sun,
+    justifyContent: 'center',
+  },
+  badge3dText: { fontFamily: fonts.display, fontSize: 11, letterSpacing: 0.4, color: palette.ink, lineHeight: 14 },
   miniText: { fontFamily: fonts.bold, fontSize: 13, color: colors.text },
   sep: { width: 2, height: 24, backgroundColor: colors.divider, marginHorizontal: 2 },
   countRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },

@@ -1,0 +1,3121 @@
+{
+ "version": "v1",
+ "source": "TalktoFit 3D Exercises 61230a8",
+ "exercises": {
+  "12": {
+   "clip": "machine-hip-adduction",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Legs close only halfway",
+     "region": "knees",
+     "fix": "Bring the knees all the way together and squeeze."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "46": {
+   "clip": "alternating-barbell-forward-lunges",
+   "muscles": [
+    1.0,
+    0.9,
+    0.45,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Torso tips over the front leg",
+     "region": "torso",
+     "fix": "Keep your chest up and your body upright."
+    },
+    {
+     "id": "half",
+     "label": "Back knee stays too high",
+     "region": "knees",
+     "fix": "Drop the back knee until it nearly touches the floor."
+    }
+   ]
+  },
+  "73": {
+   "clip": "barbell-bench-press",
+   "muscles": [
+    1.0,
+    0.6,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "75": {
+   "clip": "dumbbell-bench-press",
+   "muscles": [
+    1.0,
+    0.6,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "76": {
+   "clip": "barbell-close-grip-bench-press",
+   "muscles": [
+    1.0,
+    0.7,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "81": {
+   "clip": "dumbbell-single-arm-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "82": {
+   "clip": "dumbbell-seated-rear-delt-fly",
+   "muscles": [
+    1.0,
+    0.7,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a row",
+     "region": "elbows",
+     "fix": "Keep the elbow bend fixed and sweep the arms out wide."
+    },
+    {
+     "id": "swing",
+     "label": "Chest swings up",
+     "region": "back",
+     "fix": "Keep your chest down and still. Only the arms move."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "83": {
+   "clip": "barbell-bent-over-row-overhand",
+   "muscles": [
+    1.0,
+    0.8,
+    0.8,
+    0.5,
+    0.6,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "84": {
+   "clip": "underhand-barbell-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.8,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "91": {
+   "clip": "barbell-curl",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    }
+   ]
+  },
+  "92": {
+   "clip": "dumbbell-curl",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    }
+   ]
+  },
+  "95": {
+   "clip": "cable-bar-curl",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    }
+   ]
+  },
+  "135": {
+   "clip": "machine-pec-fly",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "152": {
+   "clip": "chin-ups",
+   "muscles": [
+    1.0,
+    0.9,
+    0.7,
+    0.5,
+    0.2
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Chin stays below the bar",
+     "region": "elbows",
+     "fix": "Pull until your chin clears the bar."
+    },
+    {
+     "id": "kick",
+     "label": "Legs kick to help",
+     "region": "hips",
+     "fix": "Keep the legs still and pull with your back."
+    },
+    {
+     "id": "neck",
+     "label": "Chin reaches for the bar",
+     "region": "neck",
+     "fix": "Keep your neck long. Pull your chest to the bar, not your chin."
+    }
+   ]
+  },
+  "161": {
+   "clip": "dumbbell-pullover",
+   "muscles": [
+    1.0,
+    0.8,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Ribs lift and the back arches",
+     "region": "back",
+     "fix": "Keep your ribs down and your abs tight."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "shoulders",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "167": {
+   "clip": "crunches",
+   "muscles": [
+    1.0,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "neck",
+     "label": "Pulling on the neck",
+     "region": "neck",
+     "fix": "Hands lightly by your head. Lift with your abs, not your arms."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "torso",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "171": {
+   "clip": "decline-crunch",
+   "muscles": [
+    1.0,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "neck",
+     "label": "Pulling on the neck",
+     "region": "neck",
+     "fix": "Hands lightly by your head. Lift with your abs, not your arms."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "torso",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "184": {
+   "clip": "barbell-deadlift",
+   "muscles": [
+    1.0,
+    0.9,
+    0.75,
+    0.6,
+    0.45,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "squat",
+     "label": "Hips start too low",
+     "region": "hips",
+     "fix": "Hips higher than knees, shoulders over the bar."
+    },
+    {
+     "id": "over",
+     "label": "Leaning back at the top",
+     "region": "back",
+     "fix": "Finish tall with glutes squeezed. Don't lean back."
+    }
+   ]
+  },
+  "185": {
+   "clip": "decline-barbell-bench-press",
+   "muscles": [
+    1.0,
+    0.6,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "194": {
+   "clip": "parallel-bar-dips",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "elbows",
+     "fix": "Lower all the way, under control, before you press."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    },
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    }
+   ]
+  },
+  "197": {
+   "clip": "bench-dips",
+   "muscles": [
+    1.0,
+    0.6,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "elbows",
+     "fix": "Lower all the way, under control, before you press."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    },
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    }
+   ]
+  },
+  "205": {
+   "clip": "dumbbell-alternating-forward-lunge",
+   "muscles": [
+    1.0,
+    0.9,
+    0.45,
+    0.4,
+    0.3,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Torso tips over the front leg",
+     "region": "torso",
+     "fix": "Keep your chest up and your body upright."
+    },
+    {
+     "id": "half",
+     "label": "Back knee stays too high",
+     "region": "knees",
+     "fix": "Drop the back knee until it nearly touches the floor."
+    }
+   ]
+  },
+  "206": {
+   "clip": "dumbbell-walking-lunges",
+   "muscles": [
+    1.0,
+    0.9,
+    0.45,
+    0.4,
+    0.3,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Torso tips over the front leg",
+     "region": "torso",
+     "fix": "Keep your chest up and your body upright."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    }
+   ]
+  },
+  "211": {
+   "clip": "dumbbell-seated-overhead-tricep-extension",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "wide",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "222": {
+   "clip": "cable-rope-face-pulls",
+   "muscles": [
+    1.0,
+    0.8,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "low",
+     "label": "Elbows drop",
+     "region": "elbows",
+     "fix": "Keep the elbows high, level with your shoulders."
+    },
+    {
+     "id": "swing",
+     "label": "Leaning back to pull",
+     "region": "back",
+     "fix": "Stay upright and pull with your back, not your body weight."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "237": {
+   "clip": "cable-pec-fly",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "238": {
+   "clip": "dumbbell-chest-fly",
+   "muscles": [
+    1.0,
+    0.5,
+    0.25
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "far",
+     "label": "Arms go too low",
+     "region": "shoulders",
+     "fix": "Lower until you feel a stretch in the chest, no further."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "245": {
+   "clip": "dumbbell-skullcrusher",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "wide",
+     "label": "Elbows spread apart",
+     "region": "elbows",
+     "fix": "Keep the elbows in, pointing at the ceiling."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "246": {
+   "clip": "ez-bar-skullcrusher",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "wide",
+     "label": "Elbows spread apart",
+     "region": "elbows",
+     "fix": "Keep the elbows in, pointing at the ceiling."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "256": {
+   "clip": "dumbbell-front-raise",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "high",
+     "label": "Arms go too high",
+     "region": "shoulders",
+     "fix": "Stop at shoulder height."
+    },
+    {
+     "id": "bent",
+     "label": "Elbows bend too much",
+     "region": "elbows",
+     "fix": "Keep the arms almost straight. The shoulders do the work."
+    }
+   ]
+  },
+  "257": {
+   "clip": "front-squat",
+   "muscles": [
+    1.0,
+    0.8,
+    0.4,
+    0.4,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Chest falls forward",
+     "region": "torso",
+     "fix": "Keep the chest up and the bar over your mid-foot."
+    },
+    {
+     "id": "half",
+     "label": "Squat is too shallow",
+     "region": "hips",
+     "fix": "Sit down until your thighs are at least level with the floor."
+    }
+   ]
+  },
+  "272": {
+   "clip": "dumbbell-hammer-curl",
+   "muscles": [
+    0.9,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    }
+   ]
+  },
+  "275": {
+   "clip": "cable-rope-hammer-curl",
+   "muscles": [
+    0.9,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    }
+   ]
+  },
+  "294": {
+   "clip": "barbell-hip-thrust",
+   "muscles": [
+    1.0,
+    0.7,
+    0.3,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Hips stop too low",
+     "region": "hips",
+     "fix": "Drive the hips up until your body is flat from knees to shoulders."
+    },
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "301": {
+   "clip": "machine-45-degree-back-extension",
+   "muscles": [
+    1.0,
+    0.9,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "over",
+     "label": "Going up too far",
+     "region": "back",
+     "fix": "Stop when your body is in a straight line."
+    },
+    {
+     "id": "neck",
+     "label": "Head is thrown back",
+     "region": "neck",
+     "fix": "Keep your neck in line with your back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "323": {
+   "clip": "cable-high-to-low-fly",
+   "muscles": [
+    1.0,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "348": {
+   "clip": "dumbbell-lateral-raise",
+   "muscles": [
+    1.0,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "high",
+     "label": "Arms go too high",
+     "region": "shoulders",
+     "fix": "Stop at shoulder height."
+    },
+    {
+     "id": "bent",
+     "label": "Elbows bend too much",
+     "region": "elbows",
+     "fix": "Keep the arms almost straight. The shoulders do the work."
+    }
+   ]
+  },
+  "355": {
+   "clip": "lat-pulldown",
+   "muscles": [
+    1.0,
+    0.7,
+    0.6,
+    0.4,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Bar stops too high",
+     "region": "elbows",
+     "fix": "Pull the bar all the way to your upper chest."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "365": {
+   "clip": "lying-leg-curl",
+   "muscles": [
+    1.0,
+    0.35,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "knees",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "lift",
+     "label": "Hips lift to help",
+     "region": "hips",
+     "fix": "Keep your hips pressed into the pad."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "366": {
+   "clip": "seated-leg-curl",
+   "muscles": [
+    1.0,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "knees",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "lean",
+     "label": "Body leans forward to help",
+     "region": "torso",
+     "fix": "Stay tall. Let the muscle move the weight, not your body."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "367": {
+   "clip": "hamstring-curl",
+   "muscles": [
+    1.0,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "knees",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "lean",
+     "label": "Body tips forward to help",
+     "region": "torso",
+     "fix": "Stay tall and still. Only the working leg moves."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "371": {
+   "clip": "machine-leg-press",
+   "muscles": [
+    1.0,
+    0.8,
+    0.4,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "knees",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "375": {
+   "clip": "machine-hack-squat",
+   "muscles": [
+    1.0,
+    0.75,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "half",
+     "label": "Not deep enough",
+     "region": "hips",
+     "fix": "Go down until your thighs are at least level with the pad."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "377": {
+   "clip": "lying-straight-leg-raise",
+   "muscles": [
+    1.0,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Lower back lifts off the floor",
+     "region": "back",
+     "fix": "Press your lower back into the floor the whole time."
+    },
+    {
+     "id": "neck",
+     "label": "Chin is pulled to the chest",
+     "region": "neck",
+     "fix": "Rest your head on the floor and keep the neck relaxed."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "380": {
+   "clip": "hammer-strength-iso-lateral-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "394": {
+   "clip": "wide-grip-seated-cable-row",
+   "muscles": [
+    1.0,
+    0.8,
+    0.8,
+    0.5,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "448": {
+   "clip": "pendlay-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "465": {
+   "clip": "ez-bar-preacher-curl",
+   "muscles": [
+    1.0,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "wrists",
+     "label": "Wrists bend back",
+     "region": "wrists",
+     "fix": "Keep the wrists straight, in line with your forearms."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "475": {
+   "clip": "pull-ups",
+   "muscles": [
+    1.0,
+    0.8,
+    0.7,
+    0.4,
+    0.5,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Chin stays below the bar",
+     "region": "elbows",
+     "fix": "Pull until your chin clears the bar."
+    },
+    {
+     "id": "kick",
+     "label": "Legs kick to help",
+     "region": "hips",
+     "fix": "Keep the legs still and pull with your back."
+    },
+    {
+     "id": "neck",
+     "label": "Chin reaches for the bar",
+     "region": "neck",
+     "fix": "Keep your neck long. Pull your chest to the bar, not your chin."
+    }
+   ]
+  },
+  "477": {
+   "clip": "machine-assisted-pull-up",
+   "muscles": [
+    1.0,
+    0.8,
+    0.7,
+    0.4,
+    0.5,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Chin stays below the bar",
+     "region": "elbows",
+     "fix": "Pull until your chin clears the bar."
+    },
+    {
+     "id": "neck",
+     "label": "Chin reaches for the bar",
+     "region": "neck",
+     "fix": "Keep your neck long. Pull your chest to the bar, not your chin."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "484": {
+   "clip": "barbell-rack-pull",
+   "muscles": [
+    1.0,
+    0.9,
+    0.7,
+    0.6,
+    0.5,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "squat",
+     "label": "Hips start too low",
+     "region": "hips",
+     "fix": "Hips higher than knees, shoulders over the bar."
+    },
+    {
+     "id": "over",
+     "label": "Leaning back at the top",
+     "region": "back",
+     "fix": "Finish tall with glutes squeezed. Don't lean back."
+    }
+   ]
+  },
+  "487": {
+   "clip": "dumbbell-seated-rear-delt-fly",
+   "muscles": [
+    1.0,
+    0.7,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a row",
+     "region": "elbows",
+     "fix": "Keep the elbow bend fixed and sweep the arms out wide."
+    },
+    {
+     "id": "swing",
+     "label": "Chest swings up",
+     "region": "back",
+     "fix": "Keep your chest down and still. Only the arms move."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "507": {
+   "clip": "barbell-romanian-deadlift",
+   "muscles": [
+    1.0,
+    0.9,
+    0.65,
+    0.4,
+    0.35,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "squat",
+     "label": "Squatting instead of hinging",
+     "region": "knees",
+     "fix": "Push your hips back with soft knees. This is a hinge, not a squat."
+    },
+    {
+     "id": "over",
+     "label": "Leaning back at the top",
+     "region": "back",
+     "fix": "Finish tall with glutes squeezed. Don't lean back."
+    }
+   ]
+  },
+  "512": {
+   "clip": "machine-seated-cable-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "513": {
+   "clip": "landmine-t-bar-rows",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "537": {
+   "clip": "dumbbell-incline-bench-press",
+   "muscles": [
+    0.9,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "538": {
+   "clip": "barbell-incline-bench-press",
+   "muscles": [
+    0.9,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "539": {
+   "clip": "smith-machine-incline-bench-press",
+   "muscles": [
+    0.9,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "543": {
+   "clip": "selectorized-overhead-press-machine",
+   "muscles": [
+    1.0,
+    0.7,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms stop short",
+     "region": "elbows",
+     "fix": "Press all the way up until the arms are straight."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "566": {
+   "clip": "seated-barbell-military-press",
+   "muscles": [
+    1.0,
+    0.7,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms stop short",
+     "region": "elbows",
+     "fix": "Press all the way up until the arms are straight."
+    },
+    {
+     "id": "front",
+     "label": "Weight drifts forward",
+     "region": "arms",
+     "fix": "Press straight up and finish with the weight over your head."
+    }
+   ]
+  },
+  "567": {
+   "clip": "dumbbell-seated-overhead-press",
+   "muscles": [
+    1.0,
+    0.7,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms stop short",
+     "region": "elbows",
+     "fix": "Press all the way up until the arms are straight."
+    },
+    {
+     "id": "front",
+     "label": "Weight drifts forward",
+     "region": "arms",
+     "fix": "Press straight up and finish with the weight over your head."
+    }
+   ]
+  },
+  "571": {
+   "clip": "barbell-shrug",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "roll",
+     "label": "Shoulders roll forward",
+     "region": "shoulders",
+     "fix": "Lift straight up and down. No rolling."
+    },
+    {
+     "id": "half",
+     "label": "Shoulders rise only a little",
+     "region": "shoulders",
+     "fix": "Lift the shoulders straight up to your ears and pause."
+    },
+    {
+     "id": "neck",
+     "label": "Head pushes forward",
+     "region": "neck",
+     "fix": "Keep your head still and in line with your body."
+    }
+   ]
+  },
+  "572": {
+   "clip": "dumbbell-shrug",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "roll",
+     "label": "Shoulders roll forward",
+     "region": "shoulders",
+     "fix": "Lift straight up and down. No rolling."
+    },
+    {
+     "id": "half",
+     "label": "Shoulders rise only a little",
+     "region": "shoulders",
+     "fix": "Lift the shoulders straight up to your ears and pause."
+    },
+    {
+     "id": "neck",
+     "label": "Head pushes forward",
+     "region": "neck",
+     "fix": "Keep your head still and in line with your body."
+    }
+   ]
+  },
+  "575": {
+   "clip": "smith-machine-standing-shrugs",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "roll",
+     "label": "Shoulders roll forward",
+     "region": "shoulders",
+     "fix": "Lift straight up and down. No rolling."
+    },
+    {
+     "id": "half",
+     "label": "Shoulders rise only a little",
+     "region": "shoulders",
+     "fix": "Lift the shoulders straight up to your ears and pause."
+    },
+    {
+     "id": "neck",
+     "label": "Head pushes forward",
+     "region": "neck",
+     "fix": "Keep your head still and in line with your body."
+    }
+   ]
+  },
+  "590": {
+   "clip": "machine-seated-calf-raise",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Heels rise only half of the way",
+     "region": "feet",
+     "fix": "Rise as high as you can on your toes, then lower slowly."
+    },
+    {
+     "id": "soft",
+     "label": "Body rocks forward",
+     "region": "torso",
+     "fix": "Keep your body still. Only the ankles move."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "615": {
+   "clip": "barbell-squat",
+   "muscles": [
+    1.0,
+    0.9,
+    0.5,
+    0.4,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Chest falls forward",
+     "region": "torso",
+     "fix": "Keep the chest up and the bar over your mid-foot."
+    },
+    {
+     "id": "half",
+     "label": "Squat is too shallow",
+     "region": "hips",
+     "fix": "Sit down until your thighs are at least level with the floor."
+    }
+   ]
+  },
+  "622": {
+   "clip": "standing-calf-raise-machine",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Heels rise only half of the way",
+     "region": "feet",
+     "fix": "Rise as high as you can on your toes, then lower slowly."
+    },
+    {
+     "id": "soft",
+     "label": "Body rocks forward",
+     "region": "torso",
+     "fix": "Keep your body still. Only the ankles move."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "630": {
+   "clip": "sumo-deadlift",
+   "muscles": [
+    1.0,
+    0.9,
+    0.8,
+    0.6,
+    0.55,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "squat",
+     "label": "Hips start too low",
+     "region": "hips",
+     "fix": "Hips higher than knees, shoulders over the bar."
+    },
+    {
+     "id": "over",
+     "label": "Leaning back at the top",
+     "region": "back",
+     "fix": "Finish tall with glutes squeezed. Don't lean back."
+    }
+   ]
+  },
+  "655": {
+   "clip": "dumbbell-tricep-kickback",
+   "muscles": [
+    1.0,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "drop",
+     "label": "Elbow drops",
+     "region": "elbows",
+     "fix": "Keep the upper arm still, level with your back."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Arm does not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arm fully and squeeze at the end."
+    }
+   ]
+  },
+  "659": {
+   "clip": "cable-bar-pushdown",
+   "muscles": [
+    1.0,
+    0.25
+   ],
+   "mistakes": [
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "lean",
+     "label": "Leaning on the weight",
+     "region": "torso",
+     "fix": "Stand tall with a small forward lean and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "660": {
+   "clip": "cable-bar-pushdown",
+   "muscles": [
+    1.0,
+    0.25
+   ],
+   "mistakes": [
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "lean",
+     "label": "Leaning on the weight",
+     "region": "torso",
+     "fix": "Stand tall with a small forward lean and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "687": {
+   "clip": "barbell-overhead-press",
+   "muscles": [
+    1.0,
+    0.7,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms stop short",
+     "region": "elbows",
+     "fix": "Press all the way up until the arms are straight."
+    },
+    {
+     "id": "front",
+     "label": "Weight drifts forward",
+     "region": "arms",
+     "fix": "Press straight up and finish with the weight over your head."
+    }
+   ]
+  },
+  "693": {
+   "clip": "ez-bar-upright-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.5,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "high",
+     "label": "Elbows go too high",
+     "region": "elbows",
+     "fix": "Stop when the elbows reach shoulder height."
+    },
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "694": {
+   "clip": "dumbbell-upright-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.5,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "high",
+     "label": "Elbows go too high",
+     "region": "elbows",
+     "fix": "Stop when the elbows reach shoulder height."
+    },
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "802": {
+   "clip": "barbell-walking-lunge",
+   "muscles": [
+    1.0,
+    0.9,
+    0.45,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Torso tips over the front leg",
+     "region": "torso",
+     "fix": "Keep your chest up and your body upright."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    }
+   ]
+  },
+  "822": {
+   "clip": "cable-crossover-rear-delt-fly",
+   "muscles": [
+    1.0,
+    0.7,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a row",
+     "region": "elbows",
+     "fix": "Keep the elbow bend fixed and sweep the arms out wide."
+    },
+    {
+     "id": "swing",
+     "label": "Leaning back to help",
+     "region": "back",
+     "fix": "Stand tall and keep your body still."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "828": {
+   "clip": "dumbbell-laying-reverse-fly",
+   "muscles": [
+    1.0,
+    0.7,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a row",
+     "region": "elbows",
+     "fix": "Keep the elbow bend fixed and sweep the arms out wide."
+    },
+    {
+     "id": "neck",
+     "label": "Head is thrown back",
+     "region": "neck",
+     "fix": "Keep your neck in line with your back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1117": {
+   "clip": "machine-seated-cable-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1270": {
+   "clip": "cable-low-to-high-fly",
+   "muscles": [
+    0.9,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1304": {
+   "clip": "meadows-row",
+   "muscles": [
+    1.0,
+    0.8,
+    0.8,
+    0.6,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "1378": {
+   "clip": "cable-low-single-arm-lateral-raise",
+   "muscles": [
+    1.0,
+    0.4,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "high",
+     "label": "Arms go too high",
+     "region": "shoulders",
+     "fix": "Stop at shoulder height."
+    },
+    {
+     "id": "bent",
+     "label": "Elbows bend too much",
+     "region": "elbows",
+     "fix": "Keep the arms almost straight. The shoulders do the work."
+    }
+   ]
+  },
+  "1392": {
+   "clip": "good-mornings",
+   "muscles": [
+    1.0,
+    0.8,
+    0.8,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "squat",
+     "label": "Squatting instead of hinging",
+     "region": "knees",
+     "fix": "Push your hips back with soft knees. This is a hinge, not a squat."
+    },
+    {
+     "id": "over",
+     "label": "Leaning back at the top",
+     "region": "back",
+     "fix": "Finish tall with glutes squeezed. Don't lean back."
+    }
+   ]
+  },
+  "1414": {
+   "clip": "machine-hack-squat",
+   "muscles": [
+    1.0,
+    0.75,
+    0.35
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "half",
+     "label": "Not deep enough",
+     "region": "hips",
+     "fix": "Go down until your thighs are at least level with the pad."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1480": {
+   "clip": "barbell-skullcrusher",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "wide",
+     "label": "Elbows spread apart",
+     "region": "elbows",
+     "fix": "Keep the elbows in, pointing at the ceiling."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "hips",
+     "label": "Hips come off the bench",
+     "region": "hips",
+     "fix": "Keep your glutes on the bench and feet flat."
+    }
+   ]
+  },
+  "1509": {
+   "clip": "cable-tricep-kickback",
+   "muscles": [
+    1.0,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "drop",
+     "label": "Elbow drops",
+     "region": "elbows",
+     "fix": "Keep the upper arm still, level with your back."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Arm does not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arm fully and squeeze at the end."
+    }
+   ]
+  },
+  "1513": {
+   "clip": "cable-rope-overhead-tricep-extension",
+   "muscles": [
+    1.0
+   ],
+   "mistakes": [
+    {
+     "id": "wide",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "arch",
+     "label": "Lower back arches",
+     "region": "back",
+     "fix": "Brace your abs and squeeze your glutes so your ribs stay down."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "1621": {
+   "clip": "cable-seated-single-arm-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1637": {
+   "clip": "single-arm-lat-pulldown",
+   "muscles": [
+    1.0,
+    0.7,
+    0.6,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Hands stop too high",
+     "region": "elbows",
+     "fix": "Pull all the way down and squeeze your lats."
+    },
+    {
+     "id": "hunch",
+     "label": "Chest caves in",
+     "region": "chest",
+     "fix": "Keep the chest up and pull the elbow down to your side."
+    }
+   ]
+  },
+  "1638": {
+   "clip": "barbell-clean-and-press",
+   "muscles": [
+    1.0,
+    0.9,
+    0.7,
+    0.8,
+    0.5,
+    0.5,
+    0.4,
+    0.6,
+    0.6,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds in the pull",
+     "region": "back",
+     "fix": "Set a flat back before you pull and keep it there."
+    },
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1660": {
+   "clip": "cable-incline-bench-press",
+   "muscles": [
+    0.9,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way down",
+     "region": "chest",
+     "fix": "Lower all the way, under control, before you press."
+    }
+   ]
+  },
+  "1691": {
+   "clip": "cable-high-to-low-fly",
+   "muscles": [
+    1.0,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1694": {
+   "clip": "lever-lying-chest-press-plate-loaded",
+   "muscles": [
+    1.0,
+    0.6,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    },
+    {
+     "id": "flare",
+     "label": "Elbows flare out",
+     "region": "elbows",
+     "fix": "Keep the elbows tucked, about 45 degrees from your body."
+    }
+   ]
+  },
+  "1706": {
+   "clip": "dumbbell-bulgarian-split-squat",
+   "muscles": [
+    1.0,
+    0.9,
+    0.45,
+    0.4,
+    0.3,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Torso tips over the front leg",
+     "region": "torso",
+     "fix": "Keep your chest up and your body upright."
+    },
+    {
+     "id": "half",
+     "label": "Back knee stays too high",
+     "region": "knees",
+     "fix": "Drop the back knee until it nearly touches the floor."
+    }
+   ]
+  },
+  "1725": {
+   "clip": "machine-neutral-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1726": {
+   "clip": "straight-arm-lat-pulldown",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3,
+    0.3,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend, it becomes a pushdown",
+     "region": "elbows",
+     "fix": "Keep the arms nearly straight and pull with your lats."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    }
+   ]
+  },
+  "1731": {
+   "clip": "cable-front-raise",
+   "muscles": [
+    1.0,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Body swings to help",
+     "region": "back",
+     "fix": "Stay still and use a weight you can control."
+    },
+    {
+     "id": "high",
+     "label": "Arms go too high",
+     "region": "shoulders",
+     "fix": "Stop at shoulder height."
+    },
+    {
+     "id": "bent",
+     "label": "Elbows bend too much",
+     "region": "elbows",
+     "fix": "Keep the arms almost straight. The shoulders do the work."
+    }
+   ]
+  },
+  "1732": {
+   "clip": "band-high-face-pull",
+   "muscles": [
+    1.0,
+    0.8,
+    0.7,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "low",
+     "label": "Elbows drop",
+     "region": "elbows",
+     "fix": "Keep the elbows high, level with your shoulders."
+    },
+    {
+     "id": "swing",
+     "label": "Leaning back to pull",
+     "region": "back",
+     "fix": "Stay upright and pull with your back, not your body weight."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1738": {
+   "clip": "neutral-grip-pull-up",
+   "muscles": [
+    1.0,
+    0.8,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Chin stays below the bar",
+     "region": "elbows",
+     "fix": "Pull until your chin clears the bar."
+    },
+    {
+     "id": "kick",
+     "label": "Legs kick to help",
+     "region": "hips",
+     "fix": "Keep the legs still and pull with your back."
+    },
+    {
+     "id": "neck",
+     "label": "Chin reaches for the bar",
+     "region": "neck",
+     "fix": "Keep your neck long. Pull your chest to the bar, not your chin."
+    }
+   ]
+  },
+  "1744": {
+   "clip": "machine-lateral-raise",
+   "muscles": [
+    1.0,
+    0.3,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    },
+    {
+     "id": "high",
+     "label": "Arms go too high",
+     "region": "shoulders",
+     "fix": "Stop at shoulder height."
+    },
+    {
+     "id": "bent",
+     "label": "Elbows bend too much",
+     "region": "elbows",
+     "fix": "Keep the arms almost straight. The shoulders do the work."
+    }
+   ]
+  },
+  "1747": {
+   "clip": "smith-machine-squat",
+   "muscles": [
+    1.0,
+    0.85,
+    0.4,
+    0.3
+   ],
+   "mistakes": [
+    {
+     "id": "knees",
+     "label": "Knees cave in",
+     "region": "knees",
+     "fix": "Push your knees out over your toes."
+    },
+    {
+     "id": "lean",
+     "label": "Chest falls forward",
+     "region": "torso",
+     "fix": "Keep the chest up and the bar over your mid-foot."
+    },
+    {
+     "id": "half",
+     "label": "Squat is too shallow",
+     "region": "hips",
+     "fix": "Sit down until your thighs are at least level with the floor."
+    }
+   ]
+  },
+  "1748": {
+   "clip": "machine-hip-abduction",
+   "muscles": [
+    1.0,
+    0.8
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Legs open only halfway",
+     "region": "knees",
+     "fix": "Push the knees all the way out and pause."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1773": {
+   "clip": "incline-machine-chest-press",
+   "muscles": [
+    0.9,
+    0.8,
+    0.6
+   ],
+   "mistakes": [
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "elbows",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "off",
+     "label": "Back leaves the pad",
+     "region": "back",
+     "fix": "Keep your back against the pad the whole time."
+    },
+    {
+     "id": "neck",
+     "label": "Head drops forward",
+     "region": "neck",
+     "fix": "Keep the back of your head on the pad."
+    }
+   ]
+  },
+  "1775": {
+   "clip": "reverse-pec-deck",
+   "muscles": [
+    1.0,
+    0.7,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "bent",
+     "label": "Elbows bend into a press",
+     "region": "elbows",
+     "fix": "Keep a small, fixed bend in the elbows. Move only at the shoulders."
+    },
+    {
+     "id": "far",
+     "label": "Arms go too far back",
+     "region": "shoulders",
+     "fix": "Stop when your arms line up with your shoulders."
+    },
+    {
+     "id": "tempo",
+     "label": "Rushing the reps",
+     "region": "torso",
+     "fix": "Slow down: about 2 seconds up and 2 seconds down."
+    }
+   ]
+  },
+  "1900": {
+   "clip": "cable-rope-pushdown",
+   "muscles": [
+    1.0,
+    0.25
+   ],
+   "mistakes": [
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "lean",
+     "label": "Leaning on the weight",
+     "region": "torso",
+     "fix": "Stand tall with a small forward lean and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "1928": {
+   "clip": "machine-seated-cable-row",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning far back",
+     "region": "back",
+     "fix": "Lean back only a little and keep it fixed."
+    },
+    {
+     "id": "slouch",
+     "label": "Upper back slouches",
+     "region": "back",
+     "fix": "Chest up, shoulder blades back."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "1969": {
+   "clip": "cable-single-arm-rope-pushdown",
+   "muscles": [
+    1.0,
+    0.25
+   ],
+   "mistakes": [
+    {
+     "id": "drift",
+     "label": "Elbows drift forward",
+     "region": "elbows",
+     "fix": "Pin your elbows to your sides. Only the forearms move."
+    },
+    {
+     "id": "lean",
+     "label": "Leaning on the weight",
+     "region": "torso",
+     "fix": "Stand tall with a small forward lean and keep it fixed."
+    },
+    {
+     "id": "half",
+     "label": "Arms do not straighten",
+     "region": "elbows",
+     "fix": "Straighten the arms fully and squeeze at the end."
+    }
+   ]
+  },
+  "2623": {
+   "clip": "lever-lateral-wide-pulldown",
+   "muscles": [
+    1.0,
+    0.9,
+    0.5,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "swing",
+     "label": "Leaning back to pull",
+     "region": "back",
+     "fix": "Stay upright and pull with your back, not your body weight."
+    },
+    {
+     "id": "half",
+     "label": "Handles stop too high",
+     "region": "elbows",
+     "fix": "Pull the handles all the way to your upper chest."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "2669": {
+   "clip": "dumbbell-row-bilateral",
+   "muscles": [
+    1.0,
+    0.9,
+    0.6,
+    0.6,
+    0.5,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "back",
+     "label": "Back rounds",
+     "region": "back",
+     "fix": "Chest up, back flat. Brace before every rep."
+    },
+    {
+     "id": "swing",
+     "label": "Body jerks up",
+     "region": "back",
+     "fix": "Keep your back still. Only the arms pull."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    }
+   ]
+  },
+  "2765": {
+   "clip": "suspension-y-raise",
+   "muscles": [
+    1.0,
+    0.9,
+    0.8,
+    0.5
+   ],
+   "mistakes": [
+    {
+     "id": "sag",
+     "label": "Hips sag",
+     "region": "hips",
+     "fix": "Squeeze your glutes and abs. Body in one straight line."
+    },
+    {
+     "id": "half",
+     "label": "Only half of the way",
+     "region": "shoulders",
+     "fix": "Use the full range: all the way down, all the way up."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  },
+  "2766": {
+   "clip": "suspension-face-pull",
+   "muscles": [
+    1.0,
+    0.8,
+    0.7,
+    0.4
+   ],
+   "mistakes": [
+    {
+     "id": "sag",
+     "label": "Hips sag",
+     "region": "hips",
+     "fix": "Squeeze your glutes and abs. Body in one straight line."
+    },
+    {
+     "id": "half",
+     "label": "Elbows stop too early",
+     "region": "elbows",
+     "fix": "Pull until the elbows pass your body, then squeeze."
+    },
+    {
+     "id": "shrug",
+     "label": "Shoulders creep up to the ears",
+     "region": "shoulders",
+     "fix": "Keep the shoulders down and away from your ears."
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "spotter-player3d",
+  "private": true,
+  "type": "module",
+  "description": "The 3D exercise player shown inside the app's exercise page. Built into one HTML string: npm run build",
+  "scripts": {
+    "build": "vite build && node build-html.mjs",
+    "dev": "vite",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5"
+  }
+}
