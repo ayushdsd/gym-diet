@@ -1,4 +1,3 @@
-import { Tabs, useRouter } from "expo-router";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useEffect } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +9,9 @@ import { useAuth } from "../../store/useAuth";
 import { useProfile } from "../../store/useProfile";
 import { LogSheet } from "../../components/log/LogSheet";
 import { Ic, IcName } from "../../components/launch/Ic";
+import { AppTabs } from "../../navigation/AppTabs";
+import { resetTo } from "../../navigation/goBack";
+import { PARENT } from "../../navigation/tabHistory";
 
 const TABS: { name: string; label: string; icon: IcName }[] = [
   { name: "index", label: "Today", icon: "home" },
@@ -19,19 +21,14 @@ const TABS: { name: string; label: string; icon: IcName }[] = [
   { name: "you", label: "You", icon: "user" },
 ];
 
-/** Screens reached from You (Progress, Streak, Trophy room, settings) keep "You" lit. */
-const UNDER_YOU = new Set(["progress", "streak", "trophies", "settings", "ai-coach"]);
-/** The exercise pages and "Ask your coach" keep "Coach" lit. */
-const UNDER_COACH = new Set(["exercise", "credits", "ai-chat", "plans", "plan", "plan-builder", "workout", "workout-done"]);
 /** Full-screen while lifting: no tab bar on the logger and its summary. */
 const NO_BAR = new Set(["workout", "workout-done"]);
-const UNDER_TODAY = new Set(["log-meal"]);
 
 function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const current = state.routes[state.index]?.name;
   if (NO_BAR.has(current)) return null;
-  const active = UNDER_YOU.has(current) ? "you" : UNDER_COACH.has(current) ? "coach" : UNDER_TODAY.has(current) ? "index" : current;
+  const active = PARENT[current] ?? current;
   return (
     <View style={[s.nav, { height: 76 + insets.bottom, paddingBottom: 6 + insets.bottom }]} accessibilityRole="tablist">
       {TABS.map((t) => {
@@ -82,7 +79,6 @@ function TabBar({ state, navigation }: BottomTabBarProps) {
 }
 
 export default function TabsLayout() {
-  const router = useRouter();
   const { isAuthenticated, token, isLoading } = useAuth();
 
   // Auth guard: back to login if signed out or the session expired
@@ -90,7 +86,7 @@ export default function TabsLayout() {
     if (isLoading) return;
     if (!isAuthenticated || !token) {
       const { gymId } = useAuth.getState();
-      router.replace(gymId ? "/(auth)/login" : "/(auth)/select-location");
+      resetTo(gymId ? "/(auth)/login" : "/(auth)/select-location");
     }
   }, [isAuthenticated, token, isLoading]);
 
@@ -102,31 +98,20 @@ export default function TabsLayout() {
 
   return (
     <>
-      <Tabs
+      <AppTabs
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.background } }}
       >
-        <Tabs.Screen name="index" options={{ title: "Today" }} />
-        <Tabs.Screen name="coach" options={{ title: "Coach" }} />
-        <Tabs.Screen name="add-meal-placeholder" options={{ title: "Log" }} />
-        <Tabs.Screen name="gym" options={{ title: "Gym" }} />
-        <Tabs.Screen name="you" options={{ title: "You" }} />
-        {/* Not in the bar */}
-        <Tabs.Screen name="progress" options={{ href: null }} />
-        <Tabs.Screen name="exercise" options={{ href: null }} />
-        <Tabs.Screen name="credits" options={{ href: null }} />
-        <Tabs.Screen name="plans" options={{ href: null }} />
-        <Tabs.Screen name="plan" options={{ href: null }} />
-        <Tabs.Screen name="plan-builder" options={{ href: null }} />
-        <Tabs.Screen name="workout" options={{ href: null }} />
-        <Tabs.Screen name="workout-done" options={{ href: null }} />
-        <Tabs.Screen name="streak" options={{ href: null }} />
-        <Tabs.Screen name="trophies" options={{ href: null }} />
-        <Tabs.Screen name="settings" options={{ href: null }} />
-        <Tabs.Screen name="log-meal" options={{ href: null }} />
-        <Tabs.Screen name="ai-coach" options={{ href: null }} />
-        <Tabs.Screen name="ai-chat" options={{ href: null }} />
-      </Tabs>
+        <AppTabs.Screen name="index" options={{ title: "Today" }} />
+        <AppTabs.Screen name="coach" options={{ title: "Coach" }} />
+        <AppTabs.Screen name="add-meal-placeholder" options={{ title: "Log" }} />
+        <AppTabs.Screen name="gym" options={{ title: "Gym" }} />
+        <AppTabs.Screen name="you" options={{ title: "You" }} />
+        {/* Not in the bar: which tab each one belongs to is in navigation/tabHistory.ts */}
+        {Object.keys(PARENT).map((name) => (
+          <AppTabs.Screen key={name} name={name} />
+        ))}
+      </AppTabs>
       <LogSheet />
     </>
   );

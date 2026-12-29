@@ -224,6 +224,9 @@ export type UserProfile = {
   email: string;
   display_name: string;
   initials: string;
+  /** Path on the API, e.g. "/avatars/<key>.jpg". Missing on servers without photos. */
+  avatar_url?: string | null;
+  member_since?: string | null;
   goal: string;
   goal_type: GoalType | null;
   gender: "male" | "female" | null;
@@ -328,6 +331,7 @@ export type BoardRow = {
   user_id: number;
   name: string;
   initials: string;
+  avatar_url?: string | null;
   points: number;
   logged_days: number;
   protein_days: number;
@@ -626,6 +630,26 @@ class ApiService {
 
   async updateSettings(body: SettingsUpdate): Promise<UserProfile> {
     return this.request<UserProfile>("/user/settings", { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  async updateBody(body: { gender?: "male" | "female"; age?: number; height?: number; weight?: number; recalculate_targets?: boolean }): Promise<UserProfile> {
+    return this.request<UserProfile>("/user/body", { method: "PATCH", body: JSON.stringify(body) });
+  }
+
+  async uploadAvatar(imageBase64: string): Promise<UserProfile> {
+    return this.request<UserProfile>("/user/avatar", { method: "PUT", body: JSON.stringify({ image: imageBase64 }) });
+  }
+
+  async removeAvatar(): Promise<UserProfile> {
+    return this.request<UserProfile>("/user/avatar", { method: "DELETE" });
+  }
+
+  async changePassword(current: string, next: string): Promise<{ success: boolean }> {
+    return this.request("/user/password", { method: "POST", body: JSON.stringify({ current_password: current, new_password: next }) });
+  }
+
+  async deleteAccount(password: string): Promise<{ deleted: boolean }> {
+    return this.request("/user/delete-account", { method: "POST", body: JSON.stringify({ password }) });
   }
 
   async updateTargets(body: { protein?: number; calories?: number }): Promise<{ targets: UserProfile["targets"]; warning: string | null }> {

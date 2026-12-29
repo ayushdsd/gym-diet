@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import Constants from "expo-constants";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { colors, fonts } from "../../constants/theme";
@@ -7,19 +8,37 @@ import { apiErrorCode, apiService, FoodStyle, GoalType, MealTimes } from "../../
 import { getRemindersEnabled, refreshMealReminders, setRemindersEnabled } from "../../services/notificationService";
 import { useProfile } from "../../store/useProfile";
 import { DEFAULT_MEAL_TIMES } from "../../utils/mealTimes";
+import { Ic, IcName } from "../../components/launch/Ic";
+import { MemberAvatar } from "../../components/launch/MemberAvatar";
+import { Dialog } from "../../components/launch/Dialog";
+import { goBack } from "../../navigation/goBack";
+import { signOut } from "../../services/signOut";
 import { Btn, Card, IconBtn, Overline, ScreenHead, Stepper, Switch } from "../../components/launch/Kit";
 import { FoodStyleRows, GoalTiles } from "../../components/launch/Choices";
 import { MealTimesEditor } from "../../components/launch/MealTimesEditor";
-import { fieldStyle } from "../../components/launch/Dialog";
 import { Skeleton } from "../../components/ui";
+
+function AccountRow({ icon, title, sub, onPress, tone = colors.text, testID }: { icon: IcName; title: string; sub?: string; onPress: () => void; tone?: string; testID?: string }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={sub ? `${title}. ${sub}` : title} onPress={onPress} style={({ pressed }) => [s.accRow, pressed ? { opacity: 0.7 } : null]} testID={testID}>
+      <Ic name={icon} color={tone} size={22} sw={2.4} />
+      <View style={{ flex: 1 }}>
+        <Text style={[s.tName, { color: tone }]}>{title}</Text>
+        {sub ? <Text style={s.tSub}>{sub}</Text> : null}
+      </View>
+      <Ic name="chev" color={colors.textMuted} size={20} sw={2.4} />
+    </Pressable>
+  );
+}
 
 export default function Settings() {
   const router = useRouter();
-  const { section } = useLocalSearchParams<{ section?: string }>();
+  const { section, at } = useLocalSearchParams<{ section?: string; at?: string }>();
   const profile = useProfile((p) => p.profile);
   const scroll = useRef<ScrollView>(null);
   const [y, setY] = useState<Record<string, number>>({});
-  const [name, setName] = useState("");
+  const [confirmOut, setConfirmOut] = useState(false);
+  const scrolledFor = useRef<string | null>(null);
   const [protein, setProtein] = useState(0);
   const [kcal, setKcal] = useState(0);
   const [times, setTimes] = useState<MealTimes>(DEFAULT_MEAL_TIMES);
@@ -30,7 +49,6 @@ export default function Settings() {
 
   useEffect(() => {
     if (!profile) return;
-    setName(profile.display_name);
     setProtein(profile.targets.protein);
     setKcal(profile.targets.calories);
     setTimes(profile.meal_times);
@@ -39,8 +57,15 @@ export default function Settings() {
     getRemindersEnabled().then(setReminders).catch(() => {});
   }, []);
   useEffect(() => {
-    if (section && y[section] !== undefined) scroll.current?.scrollTo({ y: y[section] - 8, animated: true });
-  }, [section, y[section || ""]]);
+    // Once per opening, so coming back from a page further in keeps your place
+    const visit = `${section}|${at}`;
+    if (!section || scrolledFor.current === visit) return;
+    if (section !== "top" && y[section] === undefined) return;
+    scrolledFor.current = visit;
+    setMsg(null);
+    setErr(null);
+    scroll.current?.scrollTo({ y: section === "top" ? 0 : y[section] - 8, animated: section !== "top" });
+  }, [section, at, y[section || ""]]);
 
   if (!profile) return <Skeleton height={300} />;
 
@@ -82,7 +107,7 @@ export default function Settings() {
     <SafeAreaView style={s.screen} edges={["top"]}>
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, paddingBottom: 110, gap: 14 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
-          <IconBtn name="back" label="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/you"))} />
+          <IconBtn name="back" label="Back" onPress={() => goBack("/(tabs)/you")} testID="settings-back" />
           <View style={{ flex: 1 }}>
             <ScreenHead over="You" title="Settings" />
           </View>
@@ -90,12 +115,20 @@ export default function Settings() {
         {msg ? <Text style={s.msg} accessibilityLiveRegion="polite">{msg}</Text> : null}
         {err ? <Text style={s.err}>{err}</Text> : null}
 
-        <Card>
-          <Overline size={12}>Your name</Overline>
-          <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
-            <TextInput value={name} onChangeText={setName} maxLength={40} style={[fieldStyle, { flex: 1, minWidth: 0 }]} accessibilityLabel="Your name" />
-            <IconBtn name="check" label="Save name" size={56} bg={colors.primary} fg="#0D0B09" onPress={() => update({ display_name: name }, "Name saved.")} />
-          </View>
+        <Card pad={12}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`${profile.display_name}, ${profile.email}. Edit profile`} onPress={() => router.push("/(tabs)/edit-profile")} style={({ pressed }) => [s.me, pressed ? { opacity: 0.7 } : null]} testID="settings-profile">
+            <MemberAvatar url={profile.avatar_url} initials={profile.initials} bg={colors.violet} fg={colors.onViolet} size={56} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={s.meName} numberOfLines={1}>
+                {profile.display_name}
+              </Text>
+              <Text style={s.tSub} numberOfLines={1}>
+                {profile.email}
+              </Text>
+              <Text style={s.meEdit}>Edit profile</Text>
+            </View>
+            <Ic name="chev" color={colors.textMuted} size={20} sw={2.4} />
+          </Pressable>
         </Card>
 
         <View onLayout={mark("targets")} style={{ gap: 10 }}>
@@ -166,14 +199,35 @@ export default function Settings() {
             <View style={[s.switchRow, { marginTop: 12 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.tName}>Show me on my gym board</Text>
-                <Text style={s.tSub}>Members see points, never meals or weight.</Text>
+                <Text style={s.tSub}>Members see your name, photo and points, never meals or weight.</Text>
               </View>
               <Switch value={!profile.board_opt_out} label={profile.gym?.is_solo ? "Show me on the Solo league board" : "Show me on my gym board"} onChange={(v) => update({ board_opt_out: !v })} />
             </View>
           </Card>
-          <Text style={s.tSub}>The app follows your phone’s light or dark setting.</Text>
+        </View>
+
+        <View style={{ gap: 10 }}>
+          <Overline>Account</Overline>
+          <Card pad={6}>
+            <AccountRow icon="key" title="Change password" onPress={() => router.push("/(tabs)/change-password")} testID="settings-password" />
+            <AccountRow icon="logout" title="Log out" onPress={() => setConfirmOut(true)} testID="settings-logout" />
+            <AccountRow icon="trash" title="Delete account" sub="Removes your data for good" tone={colors.error} onPress={() => router.push("/(tabs)/delete-account")} testID="settings-delete" />
+          </Card>
+          {Constants.expoConfig?.version ? <Text style={s.version}>Spotter {Constants.expoConfig.version}</Text> : null}
         </View>
       </ScrollView>
+      <Dialog
+        visible={confirmOut}
+        title="Log out?"
+        onClose={() => setConfirmOut(false)}
+        primary="Log out"
+        onPrimary={() => {
+          setConfirmOut(false);
+          signOut();
+        }}
+      >
+        <Text style={s.tSub}>You’ll need your email and password to log back in. Your meals and streak stay saved.</Text>
+      </Dialog>
     </SafeAreaView>
   );
 }
@@ -185,5 +239,10 @@ const s = StyleSheet.create({
   tRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 12 },
   tName: { fontFamily: fonts.bold, fontSize: 16, color: colors.text },
   tSub: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18, color: colors.textMuted },
+  me: { flexDirection: "row", alignItems: "center", gap: 12 },
+  meName: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, textTransform: "uppercase", color: colors.text },
+  meEdit: { fontFamily: fonts.bold, fontSize: 14, lineHeight: 20, color: colors.primaryText },
+  accRow: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 60, paddingHorizontal: 12, paddingVertical: 8 },
+  version: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted, textAlign: "center" },
   switchRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 48 },
 });

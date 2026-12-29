@@ -88,6 +88,11 @@ class Settings:
     PAYWALL_ENABLED: bool = os.getenv("PAYWALL_ENABLED", "false").lower() in ("1", "true", "yes")
     FREE_AI_LOGS_PER_WEEK: int = int(os.getenv("FREE_AI_LOGS_PER_WEEK", "3"))
 
+    # 3D exercise animations (media/3d). THREE_D_ENABLED=false switches them off in the app without a
+    # new APK: the manifest then lists no exercises, the files stop being served, and exercise pages
+    # show their photos and videos as before.
+    THREE_D_ENABLED: bool = os.getenv("THREE_D_ENABLED", "true").lower() in ("1", "true", "yes")
+
     DEFAULT_TARGET_CALORIES: int = int(os.getenv("DEFAULT_TARGET_CALORIES", "2000"))
     DEFAULT_TARGET_PROTEIN: int = int(os.getenv("DEFAULT_TARGET_PROTEIN", "150"))
     DEFAULT_TARGET_CARBS: int = int(os.getenv("DEFAULT_TARGET_CARBS", "250"))

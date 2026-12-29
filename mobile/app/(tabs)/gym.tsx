@@ -16,6 +16,7 @@ import { apiService, Board, BoardRow, GymHub } from "../../services/api";
 import { useProfile } from "../../store/useProfile";
 import { useUI } from "../../store/useUI";
 import { Avatar, Btn, Card, ScreenHead } from "../../components/launch/Kit";
+import { MemberAvatar } from "../../components/launch/MemberAvatar";
 import { EmptyState, ErrorState, Skeleton } from "../../components/ui";
 import { FistBump } from "../../components/fun/FistBump";
 import { Announcements, EventsRail, GymBrandCard, MembershipPass } from "../../components/gym/GymHub";
@@ -24,7 +25,7 @@ import { Overline } from "../../components/launch/Kit";
 const PODIUM = [
   { rank: 2, h: 92, col: palette.pink },
   { rank: 1, h: 122, col: palette.sun },
-  { rank: 3, h: 72, col: palette.orange },
+  { rank: 3, h: 84, col: palette.orange },
 ];
 
 function Bump({ row, onPress }: { row: BoardRow; onPress: () => void }) {
@@ -116,7 +117,7 @@ export default function Gym() {
                   if (!r) return <View key={p.rank} style={{ flex: 1 }} />;
                   return (
                     <View key={p.rank} style={s.podCol} accessible accessibilityLabel={`Rank ${r.rank}: ${r.name}, ${r.points} points${r.is_me ? ", you" : ""}`}>
-                      <Avatar initials={r.initials} bg={colors.surface} fg={colors.text} size={44} border={colors.line} />
+                      <MemberAvatar url={r.avatar_url} initials={r.initials} bg={colors.surface} fg={colors.text} size={p.rank === 1 ? 60 : 48} border={colors.line} testID={`podium-avatar-${r.user_id}`} />
                       <Text style={s.podName} numberOfLines={1}>
                         {r.is_me ? "You" : r.name}
                       </Text>
@@ -138,7 +139,7 @@ export default function Gym() {
                       return (
                         <View key={r.user_id} style={[s.row, me ? s.meRow : null]} testID={me ? "board-me" : undefined}>
                           <Text style={[s.rank, { color: fg }]}>{r.rank}</Text>
-                          <Avatar initials={r.initials} bg={palette.ink} fg={palette.chalk} size={38} />
+                          <MemberAvatar url={r.avatar_url} initials={r.initials} bg={palette.ink} fg={palette.chalk} size={40} testID={`board-avatar-${r.user_id}`} />
                           <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={[s.name, { color: fg }]} numberOfLines={1}>
                               {me ? `${r.name.split(" ")[0]} (you)` : r.name}

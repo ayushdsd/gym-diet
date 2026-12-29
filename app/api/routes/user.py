@@ -4,9 +4,24 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
 from app.core.config import settings
-from app.core.security import create_access_token
+from app.core.rate_limit import limiter
+from app.core.security import create_access_token, get_password_hash, verify_password
 from app.models.models import DailyCheckin, Gym, MealLog, User, WeightLog
-from app.schemas.user import CheckinUpdate, GymChange, OnboardingData, SettingsUpdate, TargetsUpdate, WeightIn
+from app.schemas.user import (
+    AccountDelete,
+    AvatarIn,
+    BodyUpdate,
+    CheckinUpdate,
+    GymChange,
+    OnboardingData,
+    PasswordChange,
+    SettingsUpdate,
+    TargetsUpdate,
+    WeightIn,
+)
+from app.services.account import delete_account
+from app.services.ai_logging import decode_b64
+from app.services.avatar import MAX_UPLOAD_BYTES, remove_avatar, set_avatar
 from app.services.gamification import progress_snapshot
 from app.services.meal_logging import get_user_targets as resolve_user_targets, local_today
 from app.services.nutrition import calculate_targets, calorie_floor, protein_bounds, split_macros
@@ -106,6 +121,67 @@ def update_settings(payload: SettingsUpdate, db: Session = Depends(get_db), user
     db.commit()
     db.refresh(user)
     return full_profile(db, user)
+
+
+@router.patch("/body")
+def update_body(payload: BodyUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Change the numbers given at sign-up. Targets stay as they are unless asked to recalculate."""
+    changes = payload.model_dump(exclude_unset=True, exclude={"recalculate_targets"})
+    for field, value in changes.items():
+        if value is not None:
+            setattr(user, field, value)
+    if payload.recalculate_targets and user.gender and user.age and user.height and user.weight and user.goal_type:
+        t = calculate_targets(user.gender, user.age, user.height, user.weight, user.goal_type)
+        user.target_calories, user.target_protein = t["calories"], t["protein"]
+        user.target_carbs, user.target_fats = t["carbs"], t["fats"]
+    db.commit()
+    db.refresh(user)
+    return full_profile(db, user)
+
+
+# ---------------------------------------------------------------------------
+# Profile photo, password and account
+# ---------------------------------------------------------------------------
+
+@router.put("/avatar")
+def upload_avatar(payload: AvatarIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    limiter.check(f"avatar:{user.id}", 20, 3600)
+    try:
+        set_avatar(db, user, decode_b64(payload.image, MAX_UPLOAD_BYTES))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail="file_too_large" if str(e) == "file_too_large" else "bad_image")
+    db.refresh(user)
+    return full_profile(db, user)
+
+
+@router.delete("/avatar")
+def delete_avatar(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    remove_avatar(db, user)
+    db.refresh(user)
+    return full_profile(db, user)
+
+
+def _check_password(user: User, password: str) -> None:
+    limiter.check(f"password:{user.id}", settings.LOGIN_RATE_LIMIT_PER_MINUTE, 60, "too_many_attempts")
+    # 400, not 401: the app treats 401 as "session expired" and signs the member out
+    if not verify_password(password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="wrong_password")
+
+
+@router.post("/password")
+def change_password(payload: PasswordChange, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    _check_password(user, payload.current_password)
+    user.hashed_password = get_password_hash(payload.new_password)
+    db.commit()
+    return {"success": True}
+
+
+@router.post("/delete-account")
+def remove_account(payload: AccountDelete, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Permanently delete the member and everything stored about them. Asks for the password again."""
+    _check_password(user, payload.password)
+    delete_account(db, user)
+    return {"deleted": True}
 
 
 @router.patch("/targets")

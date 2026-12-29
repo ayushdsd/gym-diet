@@ -42,6 +42,8 @@ export default function Target() {
       if (o.trainsAtHome) await apiService.updateSettings({ board_opt_out: true }).catch(() => {});
       useAuth.getState().setOnboardingCompleted(true);
       await useProfile.getState().load();
+      // The answers are saved: back must not walk into the questions again
+      if (router.canDismiss()) router.dismissAll();
       router.replace("/(onboarding)/first-log");
     } catch {
       setError("Couldn't save your target. Check your connection and try again.");

@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user, get_db
 from app.models.models import FistBump, MealLog, User
+from app.services.avatar import avatar_url
 from app.services.meal_logging import PROTEIN_MIN_SHARE, get_user_targets, local_day_bounds, local_today, meal_local_date
 from app.services.profile import initials, short_display_name
 from app.services.solo import is_solo_gym
@@ -128,6 +129,7 @@ def get_board(db: Session = Depends(get_db), user: User = Depends(get_current_us
             "user_id": m.id,
             "name": short_display_name(m),
             "initials": initials(m),
+            "avatar_url": avatar_url(m),
             "points": s["points"],
             "logged_days": s["logged_days"],
             "protein_days": s["protein_days"],

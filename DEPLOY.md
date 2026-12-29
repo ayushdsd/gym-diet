@@ -124,6 +124,7 @@ A new database has no gyms, and the app needs one before anyone can sign up.
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | No | Default 10 per email. |
 | `AI_RATE_LIMIT_PER_MINUTE` / `AI_RATE_LIMIT_PER_DAY` | No | Default 10 / 200 per user, to cap OpenAI cost. |
 | `CORS_ORIGINS` | No | Only for a browser frontend. |
+| `THREE_D_ENABLED` | No | Default `true`. Set `false` to switch off the 3D exercise view in every installed app (pages go back to photos and video within about 15 minutes, no new APK). The files under `media/3d` stop being served too. |
 
 ## Run locally
 

@@ -1,0 +1,11 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;overflow:hidden}canvas{display:block;width:100%;height:100%}</style></head>
+<body><canvas id="stage"></canvas>
+<script>
+  const q = new URLSearchParams(location.search)
+  window.SPOTTER_3D = { data: q.get('data') || '/data', clip: q.get('clip') || 'barbell-bench-press', sex: q.get('sex') || 'male', opacity: [1, .45, .45], background: '#F4EEE5', playing: q.get('play') === '1' }
+  window.events = []
+  window.ReactNativeWebView = { postMessage: (m) => window.events.push(JSON.parse(m)) }
+</script>
+<script type="module" src="/src/main.ts"></script>
+</body></html>

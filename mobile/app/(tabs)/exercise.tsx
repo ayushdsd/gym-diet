@@ -1,11 +1,16 @@
 /**
- * One exercise: video (if there is one), photos or drawings, the muscle map, steps, tips,
+ * One exercise: 3D (if there is one), video, photos or drawings, the muscle map, steps, tips,
  * swaps for a busy machine, and the credits for every photo, video and text we show.
+ *
+ * With 3D, the media card gets tabs (3D / Video / Photos) and opens on 3D. The 3D player only runs
+ * while its tab is open and on screen; anything that goes wrong with it falls back to the photos.
+ * Without 3D the card is exactly as before: video, then photos.
  */
-import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Linking, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { colors, fonts, isDark, palette } from '../../constants/theme';
@@ -25,6 +30,46 @@ import {
   TYPES,
 } from '../../utils/exercises';
 import { haptics } from '../../utils/haptics';
+import { ThreeDStage } from '../../components/three-d/ThreeDStage';
+import { useExercise3D, useThreeD } from '../../utils/threeD';
+import { useProfile } from '../../store/useProfile';
+
+type MediaTab = '3d' | 'video' | 'photos';
+// The tab someone picked stays picked on the next exercise page while the app is open.
+let preferredTab: MediaTab = '3d';
+
+const TAB_LABEL: Record<MediaTab, { label: string; icon: 'cube' | 'play' | 'gallery' }> = {
+  '3d': { label: '3D', icon: 'cube' },
+  video: { label: 'Video', icon: 'play' },
+  photos: { label: 'Photos', icon: 'gallery' },
+};
+
+function MediaTabs({ tabs, tab, onPick }: { tabs: MediaTab[]; tab: MediaTab; onPick: (t: MediaTab) => void }) {
+  return (
+    <View style={s.tabs} accessibilityRole="tablist">
+      {tabs.map((t) => {
+        const on = t === tab;
+        return (
+          <Pressable
+            key={t}
+            testID={`media-tab-${t}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={TAB_LABEL[t].label}
+            onPress={() => {
+              if (!on) haptics.selection();
+              onPick(t);
+            }}
+            style={[s.tab, on ? s.tabOn : null]}
+          >
+            <Ic name={TAB_LABEL[t].icon} color={on ? palette.ink : colors.text} size={15} sw={2.6} />
+            <Text style={[s.tabText, on ? { color: palette.ink } : null]}>{TAB_LABEL[t].label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
 
 function VideoBlock({ e, width }: { e: Exercise; width: number }) {
   const v = e.video!;
@@ -111,12 +156,41 @@ export default function ExerciseScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const e = getExercise(id);
-  const { width } = useWindowDimensions();
+  const { width, height: screenH } = useWindowDimensions();
   const scroller = useRef<ScrollView>(null);
   useEffect(() => {
     scroller.current?.scrollTo({ y: 0, animated: false });
   }, [id]);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/(tabs)/coach'));
+
+  const x3d = useExercise3D(e?.id);
+  const initThreeD = useThreeD((st) => st.init);
+  useEffect(() => {
+    initThreeD();
+  }, [initThreeD]);
+  const gender = useProfile((st) => st.profile?.gender);
+  const [tab, setTab] = useState<MediaTab>(preferredTab);
+
+  // The player draws only while it can be seen: this screen focused, the app open, the stage on screen.
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+  const [active, setActive] = useState(AppState.currentState !== 'background');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => setActive(st === 'active'));
+    return () => sub.remove();
+  }, []);
+  const media = useRef({ top: 0, height: 0 });
+  const [onScreen, setOnScreen] = useState(true);
+  const checkOnScreen = (y: number) => {
+    const { top, height } = media.current;
+    const seen = top + height > y + 40 && top < y + screenH - 80;
+    setOnScreen((cur) => (cur === seen ? cur : seen));
+  };
 
   if (!e) {
     return (
@@ -130,13 +204,24 @@ export default function ExerciseScreen() {
   }
 
   const mediaW = Math.min(width, 600) - 32 - 4;
+  const tabs: MediaTab[] = x3d ? ['3d', ...(e.video ? (['video'] as const) : []), ...(e.photos.length ? (['photos'] as const) : [])] : [];
+  const shownTab: MediaTab | null = tabs.length ? (tabs.includes(tab) ? tab : tabs[0]) : null;
+  const pickTab = (t: MediaTab) => {
+    preferredTab = t;
+    setTab(t);
+  };
   const swaps = similarExercises(e);
   const type = TYPES.find((t) => t.key === e.type)?.label ?? 'Strength';
   const credits = creditLines(e);
 
   return (
     <SafeAreaView style={s.screen} edges={['top']}>
-      <ScrollView ref={scroller} contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }}>
+      <ScrollView
+        ref={scroller}
+        contentContainerStyle={{ padding: 16, paddingBottom: 120, gap: 14 }}
+        scrollEventThrottle={100}
+        onScroll={(ev: NativeSyntheticEvent<NativeScrollEvent>) => checkOnScreen(ev.nativeEvent.contentOffset.y)}
+      >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           <IconBtn name="back" label="Back" onPress={back} testID="exercise-back" />
         </View>
@@ -150,10 +235,40 @@ export default function ExerciseScreen() {
           {e.aliases.length ? <Text style={s.also}>Also: {e.aliases.slice(0, 4).join(', ')}</Text> : null}
         </View>
 
-        <View style={s.mediaCard}>
-          {e.video ? <VideoBlock e={e} width={mediaW} /> : null}
-          {e.video && e.photos.length ? <View style={{ height: 2, backgroundColor: palette.ink }} /> : null}
-          <Photos e={e} width={mediaW} />
+        <View
+          style={s.mediaCard}
+          onLayout={(ev: LayoutChangeEvent) => {
+            media.current = { top: ev.nativeEvent.layout.y, height: ev.nativeEvent.layout.height };
+          }}
+        >
+          {shownTab ? <MediaTabs tabs={tabs} tab={shownTab} onPick={pickTab} /> : null}
+          {shownTab === '3d' && x3d ? (
+            <>
+              <ThreeDStage
+                e={e}
+                x3d={x3d}
+                width={mediaW}
+                visible={focused && active && onScreen}
+                defaultSex={gender === 'female' ? 'female' : 'male'}
+              />
+              <View style={s.photoFoot}>
+                <Text style={s.photoCredit} numberOfLines={1}>
+                  3D: TalktoFit 3D Exercises · MIT
+                </Text>
+                <Text style={s.swipe}>{x3d.mistakes.length ? 'TAP A MISTAKE' : 'DRAG TO TURN'}</Text>
+              </View>
+            </>
+          ) : shownTab === 'video' ? (
+            <VideoBlock e={e} width={mediaW} />
+          ) : shownTab === 'photos' ? (
+            <Photos e={e} width={mediaW} />
+          ) : (
+            <>
+              {e.video ? <VideoBlock e={e} width={mediaW} /> : null}
+              {e.video && e.photos.length ? <View style={{ height: 2, backgroundColor: palette.ink }} /> : null}
+              <Photos e={e} width={mediaW} />
+            </>
+          )}
         </View>
 
         <View style={s.tags}>
@@ -227,7 +342,7 @@ export default function ExerciseScreen() {
                   key={x.id}
                   accessibilityRole="button"
                   accessibilityLabel={`Swap to ${x.name}`}
-                  onPress={() => router.setParams({ id: String(x.id) })}
+                  onPress={() => router.push({ pathname: '/(tabs)/exercise', params: { id: String(x.id) } })}
                   style={({ pressed }) => [s.swap, pressed ? { opacity: 0.7 } : null]}
                 >
                   <View style={s.swapImg}>
@@ -258,6 +373,11 @@ export default function ExerciseScreen() {
             </Text>
           ))}
           <Text style={s.credit}>
+            {x3d ? (
+              <>
+                <Text style={s.creditKind}>3D: </Text>TalktoFit 3D Exercises by Mustafa Cihat Aykaş, gym machines by devteamdrew (gym3d), MIT licence.{' '}
+              </>
+            ) : null}
             {e.stepsFrom === 'free-exercise-db' && e.steps.length ? (
               <>
                 <Text style={s.creditKind}>Steps: </Text>free-exercise-db, public domain.{' '}
@@ -279,6 +399,28 @@ const s = StyleSheet.create({
   h1: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, textTransform: 'uppercase', color: colors.text, marginTop: 4 },
   h2: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, textTransform: 'uppercase', color: colors.text },
   also: { fontFamily: fonts.medium, fontSize: 14, color: colors.textMuted, marginTop: 2 },
+  tabs: {
+    flexDirection: 'row',
+    gap: 6,
+    padding: 6,
+    backgroundColor: isDark ? colors.surfaceRaised : palette.paper2,
+    borderBottomWidth: 2,
+    borderBottomColor: isDark ? colors.inkLine : palette.ink,
+  },
+  tab: {
+    flex: 1,
+    height: 40,
+    flexDirection: 'row',
+    gap: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: isDark ? colors.inkLine : palette.ink,
+    backgroundColor: colors.surface,
+  },
+  tabOn: { backgroundColor: palette.sun, borderColor: palette.ink },
+  tabText: { fontFamily: fonts.display, fontSize: 15, letterSpacing: 0.6, textTransform: 'uppercase', color: colors.text },
   mediaCard: {
     borderRadius: 16,
     borderWidth: 2,

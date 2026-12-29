@@ -1,5 +1,5 @@
 from datetime import datetime, date
-from sqlalchemy import JSON, Float, Integer, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
+from sqlalchemy import JSON, Float, Integer, LargeBinary, String, DateTime, Date, ForeignKey, Text, Boolean, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -62,6 +62,8 @@ class User(Base):
     festival_until: Mapped[date | None] = mapped_column(Date, nullable=True)
     # Hide me from my gym's weekly board ("I train at home")
     board_opt_out: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Key of the profile photo in user_avatar (None = show initials)
+    avatar_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
     gym: Mapped[Gym] = relationship(back_populates="users")
@@ -70,6 +72,16 @@ class User(Base):
     chat_messages: Mapped[list["ChatMessage"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     streak_history: Mapped[list["StreakHistory"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     user_badges: Mapped[list["UserBadge"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class UserAvatar(Base):
+    """Profile photo bytes, kept apart from User so loading a member never loads the image."""
+    __tablename__ = "user_avatar"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("user.id", ondelete="CASCADE"), primary_key=True)
+    key: Mapped[str] = mapped_column(String(40), nullable=False, unique=True, index=True)
+    data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow, nullable=False)
 
 
 class MealLog(Base):

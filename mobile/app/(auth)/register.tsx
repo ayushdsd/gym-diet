@@ -177,7 +177,8 @@ export default function Register() {
 
   const goToLogin = () => {
     haptics.light();
-    router.push("/(auth)/login");
+    // Back to the login page this came from, if there is one, instead of stacking another
+    router.dismissTo("/(auth)/login");
   };
 
   return (
